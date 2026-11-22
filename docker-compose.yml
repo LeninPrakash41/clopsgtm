@@ -1,0 +1,50 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: clops
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-clops-local-only}
+      POSTGRES_DB: clops_gtm
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U clops -d clops_gtm"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  api:
+    build: ./backend
+    environment:
+      DB_HOST: db
+      DB_USER: clops
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-clops-local-only}
+      DB_NAME: clops_gtm
+      DB_PORT: 5432
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-6.2-astra}
+      APP_SECRET: ${APP_SECRET:-local-development-secret-change-this-before-deploying}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:-}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://localhost:3001,http://localhost:3002}
+      SUPERADMIN_EMAIL: ${SUPERADMIN_EMAIL:-}
+      SUPERADMIN_PASSWORD: ${SUPERADMIN_PASSWORD:-}
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+      BANK_TRANSFER_INSTRUCTIONS: ${BANK_TRANSFER_INSTRUCTIONS:-Contact billing@clopsai.com for bank transfer instructions.}
+    ports:
+      - "${API_HOST_PORT:-8001}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+  web:
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:${API_HOST_PORT:-8001}}
+    environment:
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:${API_HOST_PORT:-8001}}
+    ports:
+      - "${WEB_HOST_PORT:-3001}:3000"
+    depends_on:
+      - api
+volumes:
+  postgres_data:
