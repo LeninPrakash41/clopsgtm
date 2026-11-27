@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/navigation/app_page_route.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/formatters.dart';
@@ -32,7 +34,7 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
   static const List<String> _titles = ['Today', 'Market research', 'Workflows'];
 
   bool _researchBusy = false;
-  bool _workflowBusy = false;
+  int? _runningWorkflowId;
 
   Future<void> _startResearch() async {
     if (_researchBusy) return;
@@ -55,8 +57,8 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
   }
 
   Future<void> _runWorkflow(Workflow workflow) async {
-    if (_workflowBusy) return;
-    setState(() => _workflowBusy = true);
+    if (_runningWorkflowId != null) return;
+    setState(() => _runningWorkflowId = workflow.id);
     try {
       final run = await ref
           .read(workspaceProvider.notifier)
@@ -64,7 +66,7 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
       if (mounted) {
         await Navigator.push(
           context,
-          MaterialPageRoute(
+          AppPageRoute(
             builder: (_) => WorkflowReportScreen(workflow: workflow, run: run),
           ),
         );
@@ -74,16 +76,29 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
     } catch (e) {
       if (mounted) showAppSnackBar(context, e.toString());
     } finally {
-      if (mounted) setState(() => _workflowBusy = false);
+      if (mounted) setState(() => _runningWorkflowId = null);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final tab = ref.watch(navigationTabProvider);
+    final switchDuration = AppMotion.reduceMotion(context)
+        ? Duration.zero
+        : AppMotion.normal;
 
     return Scaffold(
-      body: tab == 3 ? const SettingsTab() : _buildWorkspaceBody(tab),
+      body: AnimatedSwitcher(
+        duration: switchDuration,
+        switchInCurve: AppMotion.standard,
+        child: tab == 3
+            ? const SettingsTab(key: ValueKey('tab-settings'))
+            : _buildWorkspaceBody(
+                tab,
+                switchDuration,
+                key: ValueKey('tab-workspace-$tab'),
+              ),
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: tab,
         onDestinationSelected: (index) =>
@@ -110,12 +125,17 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
     );
   }
 
-  Widget _buildWorkspaceBody(int tab) {
+  Widget _buildWorkspaceBody(
+    int tab,
+    Duration switchDuration, {
+    Key? key,
+  }) {
     final account = ref.watch(sessionProvider).value;
     final workspaceAsync = ref.watch(workspaceProvider);
     Future<void> refresh() => ref.read(workspaceProvider.notifier).refresh();
 
     return SafeArea(
+      key: key,
       child: RefreshIndicator(
         color: AppColors.green,
         onRefresh: refresh,
@@ -156,32 +176,46 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
                             style: AppTextStyles.bodyMuted,
                           ),
                           const SizedBox(height: 5),
-                          Text(
-                            _titles[tab],
-                            style: AppTextStyles.pageTitle,
+                          AnimatedSwitcher(
+                            duration: switchDuration,
+                            layoutBuilder: (current, previous) => Stack(
+                              alignment: Alignment.centerLeft,
+                              children: [...previous, ?current],
+                            ),
+                            child: Text(
+                              _titles[tab],
+                              key: ValueKey(_titles[tab]),
+                              style: AppTextStyles.pageTitle,
+                            ),
                           ),
                         ],
                       ),
                     ),
                     if (tab == 1)
                       IconButton.filledTonal(
-                        onPressed:
-                            workspaceAsync.isLoading || _researchBusy
+                        onPressed: workspaceAsync.isLoading || _researchBusy
                             ? null
                             : _startResearch,
-                        icon: const Icon(
-                          Icons.add_rounded,
-                          color: AppColors.green,
-                        ),
+                        icon: _researchBusy
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: AppColors.green,
+                                ),
+                              )
+                            : const Icon(
+                                Icons.add_rounded,
+                                color: AppColors.green,
+                              ),
                       ),
                   ],
                 ),
               ),
             ),
             ...workspaceAsync.when(
-              loading: () => [
-                const SliverFillRemaining(child: LoadingView()),
-              ],
+              loading: () => [const WorkspaceSkeleton()],
               error: (error, _) => [
                 SliverToBoxAdapter(
                   child: Padding(
@@ -215,6 +249,8 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
                       onRefresh: refresh,
                       onStartResearch: _startResearch,
                       onRunWorkflow: _runWorkflow,
+                      isResearchRunning: _researchBusy,
+                      runningWorkflowId: _runningWorkflowId,
                     )
                   else if (tab == 1)
                     ResearchTab(
@@ -226,6 +262,7 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
                     WorkflowsTab(
                       workflows: workspace.workflows,
                       onRunWorkflow: _runWorkflow,
+                      runningWorkflowId: _runningWorkflowId,
                     ),
                 ];
               },

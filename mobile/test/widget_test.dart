@@ -36,6 +36,34 @@ class _FakeApiKeysController extends ApiKeysController {
   Future<List<ApiKeyInfo>> build() async => _initial;
 }
 
+Widget _signedInApp(WorkspaceState workspace) {
+  const account = Account(
+    token: 'test-token',
+    user: UserProfile(id: 1, email: 'founder@acme.com', fullName: 'Priya Nair'),
+    organization: OrganizationInfo(id: 1, name: 'Acme Labs'),
+    role: 'owner',
+    subscription: SubscriptionInfo(planCode: 'free', status: 'active'),
+  );
+
+  return ProviderScope(
+    overrides: [
+      sessionProvider.overrideWith(() => _FakeSessionController(account)),
+      workspaceProvider.overrideWith(() => _FakeWorkspaceController(workspace)),
+      apiKeysProvider.overrideWith(
+        () => _FakeApiKeysController(const [
+          ApiKeyInfo(
+            id: 1,
+            provider: 'openai',
+            label: 'OpenAI',
+            hint: '1234',
+          ),
+        ]),
+      ),
+    ],
+    child: const ClopsGtmApp(),
+  );
+}
+
 void main() {
   testWidgets('shows Clops GTM sign in when unauthenticated', (tester) async {
     SharedPreferences.setMockInitialValues({});
@@ -52,31 +80,33 @@ void main() {
     expect(find.text('Create free workspace'), findsOneWidget);
   });
 
-  testWidgets('renders workspace tabs when signed in', (tester) async {
-    const account = Account(
-      token: 'test-token',
-      user: UserProfile(id: 1, email: 'founder@acme.com', fullName: 'Priya Nair'),
-      organization: OrganizationInfo(id: 1, name: 'Acme Labs'),
-      role: 'owner',
-      subscription: SubscriptionInfo(planCode: 'free', status: 'active'),
-    );
-
-    const company = Company(
+  testWidgets('renders workspace tabs, report viewer, and company switcher', (
+    tester,
+  ) async {
+    const companyA = Company(
       id: 1,
       name: 'Acme Labs',
       websiteUrl: 'https://acme.com',
     );
+    const companyB = Company(
+      id: 2,
+      name: 'Beta Corp',
+      websiteUrl: 'https://beta.io',
+    );
 
     final workspace = WorkspaceState(
-      companies: const [company],
-      selectedCompany: company,
+      companies: const [companyA, companyB],
+      selectedCompany: companyA,
       research: const [
         ResearchRun(
           id: 10,
           companyId: 1,
           status: 'completed',
           sourceUrl: 'https://acme.com',
-          findings: {'title': 'Acme Market Analysis', 'summary': 'Good fit.'},
+          findings: {
+            'title': 'Acme Market Analysis',
+            'summary': 'Strong demand in mid-market.',
+          },
         ),
       ],
       workflows: const [
@@ -91,38 +121,37 @@ void main() {
       ],
     );
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          sessionProvider.overrideWith(() => _FakeSessionController(account)),
-          workspaceProvider.overrideWith(
-            () => _FakeWorkspaceController(workspace),
-          ),
-          apiKeysProvider.overrideWith(
-            () => _FakeApiKeysController(const [
-              ApiKeyInfo(
-                id: 1,
-                provider: 'openai',
-                label: 'OpenAI',
-                hint: '1234',
-              ),
-            ]),
-          ),
-        ],
-        child: const ClopsGtmApp(),
-      ),
-    );
+    await tester.pumpWidget(_signedInApp(workspace));
     await tester.pumpAndSettle();
 
-    // Today tab
+    // Today tab shows hero card + Switch badge + animated metric counts
     expect(find.text('Today'), findsWidgets);
     expect(find.text('Acme Labs'), findsOneWidget);
+    expect(find.text('Switch'), findsOneWidget);
+
+    // Open company switcher sheet
+    await tester.tap(find.text('Switch'));
+    await tester.pumpAndSettle();
+    expect(find.text('Switch workspace'), findsOneWidget);
+    expect(find.text('Beta Corp'), findsOneWidget);
+    await tester.tap(find.text('Beta Corp'));
+    await tester.pumpAndSettle();
+
+    // Scroll to recent research and open Market Report screen
     await tester.scrollUntilVisible(
       find.text('Acme Market Analysis'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Acme Market Analysis'), findsOneWidget);
+    await tester.tap(find.text('Acme Market Analysis'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Market report'), findsOneWidget);
+    expect(find.text('Completed'), findsOneWidget);
+    expect(find.text('Strong demand in mid-market.'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
 
     // Switch to Research tab
     await tester.tap(find.byIcon(Icons.insights_rounded));
@@ -134,10 +163,12 @@ void main() {
     await tester.tap(find.byIcon(Icons.account_tree_rounded));
     await tester.pumpAndSettle();
     expect(find.text('Message house builder'), findsOneWidget);
+    expect(find.text('Manual'), findsOneWidget);
 
     // Switch to Settings tab
     await tester.tap(find.byIcon(Icons.tune_rounded));
     await tester.pumpAndSettle();
+    expect(find.text('Active'), findsOneWidget);
     expect(find.text('Connected · key is encrypted'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Sign out'),

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../data/models/workflow.dart';
+import '../shared/widgets/fade_slide_in.dart';
 import '../shared/widgets/report_viewer.dart';
 
 class WorkflowReportScreen extends StatelessWidget {
@@ -36,18 +37,34 @@ class WorkflowReportScreen extends StatelessWidget {
             createdAt: run.createdAt,
           ),
           if (note != null && note.isNotEmpty)
-            Container(
-              margin: const EdgeInsets.only(top: AppSpacing.lg, bottom: 6),
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: AppColors.noteSurface,
-                borderRadius: BorderRadius.circular(AppRadius.md),
-              ),
-              child: Text(
-                note,
-                style: const TextStyle(
-                  color: AppColors.noteText,
-                  height: 1.4,
+            FadeSlideIn(
+              delay: const Duration(milliseconds: 60),
+              child: Container(
+                margin: const EdgeInsets.only(top: AppSpacing.lg, bottom: 6),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppColors.noteSurface,
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(
+                      Icons.info_outline_rounded,
+                      size: 18,
+                      color: AppColors.noteText,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        note,
+                        style: const TextStyle(
+                          color: AppColors.noteText,
+                          height: 1.4,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -61,6 +78,7 @@ class WorkflowReportScreen extends StatelessWidget {
             ...steps.asMap().entries.map((entry) {
               final stepNumber = (entry.key + 1).toString().padLeft(2, '0');
               return ReportSectionCard(
+                index: entry.key,
                 title: '$stepNumber  ${entry.value.title}',
                 value: entry.value.value,
               );

@@ -3,21 +3,30 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../shared/widgets/pressable_scale.dart';
 
 class NextStepCard extends StatelessWidget {
-  const NextStepCard({super.key, required this.onTap});
+  const NextStepCard({
+    super.key,
+    required this.onTap,
+    this.isRunning = false,
+  });
 
   final VoidCallback onTap;
+  final bool isRunning;
 
   @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    borderRadius: BorderRadius.circular(AppRadius.largeCard),
+  Widget build(BuildContext context) => PressableScale(
+    onTap: isRunning ? null : onTap,
+    haptic: true,
     child: Container(
       padding: const EdgeInsets.all(17),
       decoration: BoxDecoration(
         color: AppColors.mintSoft,
         borderRadius: BorderRadius.circular(AppRadius.largeCard),
+        border: Border.all(
+          color: AppColors.green.withValues(alpha: 0.14),
+        ),
       ),
       child: Row(
         children: [
@@ -28,20 +37,30 @@ class NextStepCard extends StatelessWidget {
               color: AppColors.surface,
               borderRadius: BorderRadius.circular(AppRadius.md),
             ),
-            child: const Icon(Icons.auto_awesome, color: AppColors.green),
+            child: isRunning
+                ? const Padding(
+                    padding: EdgeInsets.all(11),
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppColors.green,
+                    ),
+                  )
+                : const Icon(Icons.auto_awesome, color: AppColors.green),
           ),
           const SizedBox(width: 13),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Understand your market',
+                  isRunning ? 'Analyzing your website…' : 'Understand your market',
                   style: AppTextStyles.tileTitle,
                 ),
-                SizedBox(height: AppSpacing.xs),
+                const SizedBox(height: AppSpacing.xs),
                 Text(
-                  'Start with a research report from your website.',
+                  isRunning
+                      ? 'Building a focused market report for your company.'
+                      : 'Start with a research report from your website.',
                   style: AppTextStyles.small,
                 ),
               ],

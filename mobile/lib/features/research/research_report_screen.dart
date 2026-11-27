@@ -17,7 +17,12 @@ class ResearchReportScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Market report')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.md, AppSpacing.xl, 30),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.xl,
+          AppSpacing.md,
+          AppSpacing.xl,
+          30,
+        ),
         children: [
           ReportHeader(
             title: item.displayTitle,
@@ -26,10 +31,11 @@ class ResearchReportScreen extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.sm),
           if (item.findings != null)
-            ...entries.map(
-              (entry) => ReportSectionCard(
-                title: Formatters.humanizeKey(entry.key),
-                value: entry.value,
+            ...entries.asMap().entries.map(
+              (indexed) => ReportSectionCard(
+                index: indexed.key,
+                title: Formatters.humanizeKey(indexed.value.key),
+                value: indexed.value.value,
               ),
             )
           else
@@ -38,7 +44,11 @@ class ResearchReportScreen extends StatelessWidget {
               value: 'No findings are available yet.',
             ),
           if (item.sources != null)
-            ReportSectionCard(title: 'Sources', value: item.sources),
+            ReportSectionCard(
+              index: entries.length,
+              title: 'Sources',
+              value: item.sources,
+            ),
         ],
       ),
     );

@@ -5,6 +5,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../data/models/company.dart';
+import '../../shared/widgets/pressable_scale.dart';
 
 class CompanyHeroCard extends StatelessWidget {
   const CompanyHeroCard({
@@ -21,7 +22,7 @@ class CompanyHeroCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final card = Container(
-      padding: const EdgeInsets.all(22),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           colors: [AppColors.heroStart, AppColors.heroEnd],
@@ -29,76 +30,144 @@ class CompanyHeroCard extends StatelessWidget {
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(AppRadius.hero),
+        boxShadow: const [
+          BoxShadow(
+            color: AppColors.heroShadow,
+            blurRadius: 20,
+            offset: Offset(0, 10),
+          ),
+        ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Stack(
         children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
-                ),
-                child: const Text(
-                  'YOUR FOUNDER WORKSPACE',
-                  style: AppTextStyles.heroEyebrow,
-                ),
+          Positioned(
+            right: -36,
+            top: -36,
+            child: Container(
+              width: 140,
+              height: 140,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.heroMint.withValues(alpha: 0.08),
               ),
-              if (canSwitchCompany) ...[
-                const Spacer(),
-                const Icon(
-                  Icons.swap_horiz_rounded,
-                  size: 18,
-                  color: AppColors.heroMint,
-                ),
-              ],
-            ],
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          Text(
-            company?.name ?? 'Your business',
-            style: AppTextStyles.heroTitle,
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            'A clearer view of what to do next to find, reach, and win your market.',
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.78),
-              fontSize: 14,
-              height: 1.45,
             ),
           ),
-          const SizedBox(height: 18),
-          Row(
-            children: [
-              const Icon(Icons.language, size: 15, color: AppColors.heroMint),
-              const SizedBox(width: 7),
-              Expanded(
-                child: Text(
-                  Formatters.extractHost(company?.websiteUrl ?? ''),
+          Padding(
+            padding: const EdgeInsets.all(22),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration: const BoxDecoration(
+                              color: AppColors.heroMint,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          const Text(
+                            'YOUR FOUNDER WORKSPACE',
+                            style: AppTextStyles.heroEyebrow,
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (canSwitchCompany) ...[
+                      const Spacer(),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.swap_horiz_rounded,
+                              size: 14,
+                              color: AppColors.heroMint,
+                            ),
+                            SizedBox(width: 4),
+                            Text(
+                              'Switch',
+                              style: TextStyle(
+                                color: AppColors.heroMint,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                Text(
+                  company?.name ?? 'Your business',
+                  style: AppTextStyles.heroTitle,
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  'A clearer view of what to do next to find, reach, and win your market.',
                   style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.85),
-                    fontSize: 13,
+                    color: Colors.white.withValues(alpha: 0.78),
+                    fontSize: 14,
+                    height: 1.45,
                   ),
                 ),
-              ),
-              const Icon(Icons.arrow_outward, size: 16, color: Colors.white70),
-            ],
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.language,
+                      size: 15,
+                      color: AppColors.heroMint,
+                    ),
+                    const SizedBox(width: 7),
+                    Expanded(
+                      child: Text(
+                        Formatters.extractHost(company?.websiteUrl ?? ''),
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.85),
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                    const Icon(
+                      Icons.arrow_outward,
+                      size: 16,
+                      color: Colors.white70,
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ],
       ),
     );
 
     if (!canSwitchCompany || onSwitchTap == null) return card;
-    return InkWell(
-      onTap: onSwitchTap,
-      borderRadius: BorderRadius.circular(AppRadius.hero),
-      child: card,
-    );
+    return PressableScale(onTap: onSwitchTap, haptic: true, child: card);
   }
 }

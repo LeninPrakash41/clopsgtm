@@ -5,6 +5,39 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.3.0] — 2026-11-27 — Mobile UI/UX Polish, Standardized Motion System & Accessibility-Aware Animations — by @Karthick
+
+**Commit**: *Pending (uncommitted)*. Mobile only (`mobile/`).
+
+Reviewed every screen in the mobile app from a UI/UX perspective and introduced a centralized motion/elevation system, tactile micro-interactions, status badges, skeleton loading, and smoother transitions across all screens while preserving accessibility (`disableAnimations`).
+
+### 🎨 Global Motion, Shadows & Navigation Transitions
+- **Centralized Motion System** (`mobile/lib/core/theme/app_motion.dart`) — added `AppMotion` durations (`fast`, `normal`, `medium`, `slow`, `staggerStep`, `maxStagger`), curves (`standard`, `emphasized`, `smooth`), `staggerFor(index)` helper, and `reduceMotion(context)` accessibility check.
+- **Custom Page Transitions** (`mobile/lib/core/navigation/app_page_route.dart`) — added `AppPageRoute` combining subtle vertical slide (`0.04`) and fade transitions when opening `ResearchReportScreen` and `WorkflowReportScreen`.
+- **Semantic Status & Shadow Tokens** (`mobile/lib/core/theme/app_colors.dart`, `mobile/lib/core/theme/app_text_styles.dart`) — added `warningSurface`, `warningText`, `neutralSurface`, `errorBorder`, `shadow`, `heroShadow`, and `AppTextStyles.badge`.
+
+### ✨ Reusable Animated & Status Widgets (`mobile/lib/features/shared/widgets/`)
+- **`PressableScale`** (`pressable_scale.dart`) — smooth `AnimatedScale` press feedback (`0.975`) with optional selection haptics for cards, hero banner, and CTAs.
+- **`FadeSlideIn`** (`fade_slide_in.dart`) — staggered entrance animation (opacity + vertical slide) with safe timer cleanup on dispose and reduce-motion bypass.
+- **`AnimatedCounter`** (`animated_counter.dart`) — `TweenAnimationBuilder<int>` count-up animation for KPI metric cards.
+- **`StatusBadge`** (`status_badge.dart`) — color-coded status pill (`success`, `warning`, `error`, `info`, `neutral`) with optional glowing status dot.
+- **`WorkspaceSkeleton` & Branded Splash** (`loading_view.dart`) — replaced plain loading spinner with a branded `LoadingView(showBrand: true)` on boot and a layout-matched `WorkspaceSkeleton` while fetching workspace data.
+- **Elevated Cards & Report Enhancements** (`app_surface_card.dart`, `report_viewer.dart`) — added subtle elevation shadows to `AppSurfaceCard`, `StatusBadge` to `ReportHeader`, green section accent bars, staggered entrance, and 1-tap **Copy section** button on every `ReportSectionCard`.
+
+### 📱 Screen-by-Screen UX Enhancements
+- **SessionGate & AuthScreen** (`features/auth/session_gate.dart`, `auth_screen.dart`) — added smooth `AnimatedSwitcher` gate transitions, staggered form entrance, `AnimatedSize` + `AnimatedSwitcher` when toggling Sign in / Create free workspace, prefix icons on all inputs, styled animated error banner, and inline button spinner transition.
+- **WorkspaceShell** (`features/shell/workspace_shell.dart`) — added `AnimatedSwitcher` transitions for tabs and page titles, `WorkspaceSkeleton` loading state, and per-workflow `runningWorkflowId` tracking so only the active workflow shows an inline spinner.
+- **TodayTab** (`features/today/today_tab.dart`, `widgets/`) — enhanced `CompanyHeroCard` with soft radial highlight, shadow, live indicator dot, and `Switch` pill badge; made `MetricCard`s tappable with `AnimatedCounter` to jump straight to Research/Workflows; added running feedback to `NextStepCard`.
+- **ResearchTab & WorkflowsTab** (`features/research/`, `features/workflows/`) — added icon containers, `StatusBadge` status/trigger/paused pills, domain host subtitles, per-item running indicators, and `AppPageRoute` navigation.
+- **SettingsTab** (`features/settings/settings_tab.dart`) — added role badge on profile card, `StatusBadge` (`Active` with live dot vs `Not set`) on OpenAI card, and pressable card feedback.
+
+### ✅ Verified
+- `flutter analyze --no-pub` (in `mobile/`): **0 errors, 0 warnings, 0 infos**.
+- `flutter test --no-pub` (in `mobile/`): **10 of 10 passed** (including expanded tests for `CompanyHeroCard` switcher, `ResearchReportScreen`, `StatusBadge`, and all 4 tabs).
+- `flutter build apk --debug --no-pub --dart-define=API_BASE_URL=http://192.168.29.236:8001` (in `mobile/`): **Succeeded** (`build\app\outputs\flutter-apk\app-debug.apk`).
+
+---
+
 ## [0.2.0] — 2026-11-27 — Mobile Riverpod Architecture, Global Design System, Android Build Fix & Test Suite — by @Karthick
 
 **Commit**: *Pending (uncommitted)*. Mobile only (`mobile/`); no backend, web, or database schema changes.

@@ -27,8 +27,16 @@ abstract final class AppColors {
 
   // Status & feedback
   static const Color errorSurface = Color(0xFFFFF0EF);
+  static const Color errorBorder = Color(0xFFF6D5D2);
   static const Color errorText = Color(0xFFB54748);
   static const Color errorCardText = Color(0xFF9D3F3A);
   static const Color noteSurface = Color(0xFFEAF3F0);
   static const Color noteText = Color(0xFF356759);
+  static const Color warningSurface = Color(0xFFFFF7E8);
+  static const Color warningText = Color(0xFF9B6A17);
+  static const Color neutralSurface = Color(0xFFF1F4F7);
+
+  // Subtle card shadows
+  static const Color shadow = Color(0x0D17243A);
+  static const Color heroShadow = Color(0x2417243A);
 }

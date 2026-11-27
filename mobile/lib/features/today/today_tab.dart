@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/navigation/app_page_route.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/formatters.dart';
@@ -12,6 +14,7 @@ import '../../state/workspace_provider.dart';
 import '../research/research_report_screen.dart';
 import '../research/widgets/research_tile.dart';
 import '../shared/widgets/empty_state_view.dart';
+import '../shared/widgets/fade_slide_in.dart';
 import '../shared/widgets/section_header.dart';
 import '../workflows/widgets/workflow_tile.dart';
 import 'widgets/company_hero_card.dart';
@@ -25,12 +28,16 @@ class TodayTab extends ConsumerWidget {
     required this.onRefresh,
     required this.onStartResearch,
     required this.onRunWorkflow,
+    this.isResearchRunning = false,
+    this.runningWorkflowId,
   });
 
   final WorkspaceState workspace;
   final Future<void> Function() onRefresh;
   final VoidCallback onStartResearch;
   final ValueChanged<Workflow> onRunWorkflow;
+  final bool isResearchRunning;
+  final int? runningWorkflowId;
 
   Future<void> _showCompanyPicker(
     BuildContext context,
@@ -40,16 +47,28 @@ class TodayTab extends ConsumerWidget {
   ) async {
     await showModalBottomSheet<void>(
       context: context,
+      showDragHandle: true,
       builder: (context) => SafeArea(
         child: ListView(
           shrinkWrap: true,
-          padding: const EdgeInsets.all(AppSpacing.xl),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.xl,
+            0,
+            AppSpacing.xl,
+            AppSpacing.xl,
+          ),
           children: [
             const Text('Switch workspace', style: AppTextStyles.sectionHeading),
             const SizedBox(height: AppSpacing.md),
             ...companies.map(
               (company) => ListTile(
-                leading: const Icon(Icons.business_outlined, color: AppColors.green),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
+                ),
+                leading: const Icon(
+                  Icons.business_outlined,
+                  color: AppColors.green,
+                ),
                 title: Text(company.name),
                 subtitle: Text(Formatters.extractHost(company.websiteUrl)),
                 trailing: company.id == selected?.id
@@ -70,7 +89,7 @@ class TodayTab extends ConsumerWidget {
   void _openReport(BuildContext context, ResearchRun item) {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => ResearchReportScreen(item: item)),
+      AppPageRoute(builder: (_) => ResearchReportScreen(item: item)),
     );
   }
 
@@ -82,14 +101,16 @@ class TodayTab extends ConsumerWidget {
       delegate: SliverChildListDelegate([
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-          child: CompanyHeroCard(
-            company: workspace.selectedCompany,
-            canSwitchCompany: workspace.companies.length > 1,
-            onSwitchTap: () => _showCompanyPicker(
-              context,
-              ref,
-              workspace.companies,
-              workspace.selectedCompany,
+          child: FadeSlideIn(
+            child: CompanyHeroCard(
+              company: workspace.selectedCompany,
+              canSwitchCompany: workspace.companies.length > 1,
+              onSwitchTap: () => _showCompanyPicker(
+                context,
+                ref,
+                workspace.companies,
+                workspace.selectedCompany,
+              ),
             ),
           ),
         ),
@@ -108,26 +129,31 @@ class TodayTab extends ConsumerWidget {
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-          child: Row(
-            children: [
-              Expanded(
-                child: MetricCard(
-                  title: 'Research reports',
-                  value: '${workspace.research.length}',
-                  icon: Icons.auto_awesome_rounded,
-                  tint: AppColors.mintTint,
+          child: FadeSlideIn(
+            delay: AppMotion.staggerFor(1),
+            child: Row(
+              children: [
+                Expanded(
+                  child: MetricCard(
+                    title: 'Research reports',
+                    count: workspace.research.length,
+                    icon: Icons.auto_awesome_rounded,
+                    tint: AppColors.mintTint,
+                    onTap: () => tabs.select(1),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: MetricCard(
-                  title: 'Ready workflows',
-                  value: '${workspace.readyWorkflowsCount}',
-                  icon: Icons.bolt_rounded,
-                  tint: AppColors.blueTint,
+                const SizedBox(width: 10),
+                Expanded(
+                  child: MetricCard(
+                    title: 'Ready workflows',
+                    count: workspace.readyWorkflowsCount,
+                    icon: Icons.bolt_rounded,
+                    tint: AppColors.blueTint,
+                    onTap: () => tabs.select(2),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
         const Padding(
@@ -141,7 +167,13 @@ class TodayTab extends ConsumerWidget {
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-          child: NextStepCard(onTap: onStartResearch),
+          child: FadeSlideIn(
+            delay: AppMotion.staggerFor(2),
+            child: NextStepCard(
+              onTap: onStartResearch,
+              isRunning: isResearchRunning,
+            ),
+          ),
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(
@@ -164,19 +196,20 @@ class TodayTab extends ConsumerWidget {
             ),
           )
         else
-          ...workspace.research
-              .take(3)
-              .map(
-                (item) => Padding(
+          ...workspace.research.take(3).toList().asMap().entries.map(
+                (entry) => Padding(
                   padding: const EdgeInsets.fromLTRB(
                     AppSpacing.xl,
                     0,
                     AppSpacing.xl,
                     10,
                   ),
-                  child: ResearchTile(
-                    item: item,
-                    onTap: () => _openReport(context, item),
+                  child: FadeSlideIn(
+                    delay: AppMotion.staggerFor(entry.key + 3),
+                    child: ResearchTile(
+                      item: entry.value,
+                      onTap: () => _openReport(context, entry.value),
+                    ),
                   ),
                 ),
               ),
@@ -202,20 +235,22 @@ class TodayTab extends ConsumerWidget {
             ),
           )
         else
-          ...workspace.workflows
-              .take(2)
-              .map(
-                (workflow) => Padding(
+          ...workspace.workflows.take(2).toList().asMap().entries.map(
+                (entry) => Padding(
                   padding: const EdgeInsets.fromLTRB(
                     AppSpacing.xl,
                     0,
                     AppSpacing.xl,
                     10,
                   ),
-                  child: WorkflowTile(
-                    item: workflow,
-                    onRun: () => onRunWorkflow(workflow),
-                    onTap: () => tabs.select(2),
+                  child: FadeSlideIn(
+                    delay: AppMotion.staggerFor(entry.key + 4),
+                    child: WorkflowTile(
+                      item: entry.value,
+                      isRunning: runningWorkflowId == entry.value.id,
+                      onRun: () => onRunWorkflow(entry.value),
+                      onTap: () => tabs.select(2),
+                    ),
                   ),
                 ),
               ),

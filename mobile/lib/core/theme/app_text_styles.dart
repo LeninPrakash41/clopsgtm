@@ -124,7 +124,15 @@ abstract final class AppTextStyles {
     letterSpacing: 1,
   );
 
+  static const TextStyle badge = TextStyle(
+    fontSize: 11,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0.2,
+  );
+
   static const TextStyle errorInline = TextStyle(
     color: AppColors.errorText,
+    fontSize: 13,
+    fontWeight: FontWeight.w500,
   );
 }

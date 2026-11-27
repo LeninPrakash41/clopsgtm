@@ -2,8 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import 'pressable_scale.dart';
 
-/// Reusable white bordered card surface with optional tap feedback.
+/// Reusable white bordered card surface with subtle elevation and tap scale.
 class AppSurfaceCard extends StatelessWidget {
   const AppSurfaceCard({
     super.key,
@@ -12,6 +13,7 @@ class AppSurfaceCard extends StatelessWidget {
     this.padding = const EdgeInsets.all(15),
     this.borderRadius = AppRadius.card,
     this.margin,
+    this.elevated = true,
   });
 
   final Widget child;
@@ -19,27 +21,47 @@ class AppSurfaceCard extends StatelessWidget {
   final EdgeInsetsGeometry padding;
   final double borderRadius;
   final EdgeInsetsGeometry? margin;
+  final bool elevated;
 
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(borderRadius);
-    final content = Container(
+    final box = Container(
       padding: padding,
       decoration: BoxDecoration(
+        color: AppColors.surface,
         borderRadius: radius,
         border: Border.all(color: AppColors.border),
+        boxShadow: elevated
+            ? const [
+                BoxShadow(
+                  color: AppColors.shadow,
+                  blurRadius: 12,
+                  offset: Offset(0, 4),
+                ),
+              ]
+            : null,
       ),
       child: child,
     );
 
-    final card = Material(
-      color: AppColors.surface,
-      borderRadius: radius,
-      child: onTap == null
-          ? content
-          : InkWell(onTap: onTap, borderRadius: radius, child: content),
-    );
+    final interactive = onTap == null
+        ? box
+        : PressableScale(
+            onTap: onTap,
+            child: Material(
+              color: Colors.transparent,
+              borderRadius: radius,
+              child: InkWell(
+                onTap: onTap,
+                borderRadius: radius,
+                child: box,
+              ),
+            ),
+          );
 
-    return margin == null ? card : Padding(padding: margin!, child: card);
+    return margin == null
+        ? interactive
+        : Padding(padding: margin!, child: interactive);
   }
 }
