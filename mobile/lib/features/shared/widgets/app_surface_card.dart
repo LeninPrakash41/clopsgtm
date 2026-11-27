@@ -4,7 +4,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import 'pressable_scale.dart';
 
-/// Reusable white bordered card surface with subtle elevation and tap scale.
+/// Reusable white bordered card surface with subtle elevation, ripple, and tap scale.
 class AppSurfaceCard extends StatelessWidget {
   const AppSurfaceCard({
     super.key,
@@ -26,42 +26,50 @@ class AppSurfaceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(borderRadius);
-    final box = Container(
-      padding: padding,
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: radius,
-        border: Border.all(color: AppColors.border),
-        boxShadow: elevated
-            ? const [
-                BoxShadow(
-                  color: AppColors.shadow,
-                  blurRadius: 12,
-                  offset: Offset(0, 4),
-                ),
-              ]
-            : null,
-      ),
-      child: child,
+    final decoration = BoxDecoration(
+      color: AppColors.surface,
+      borderRadius: radius,
+      border: Border.all(color: AppColors.border),
+      boxShadow: elevated
+          ? const [
+              BoxShadow(
+                color: AppColors.shadow,
+                blurRadius: 12,
+                offset: Offset(0, 4),
+              ),
+            ]
+          : null,
     );
 
-    final interactive = onTap == null
-        ? box
+    final Widget card = onTap == null
+        ? Container(padding: padding, decoration: decoration, child: child)
         : PressableScale(
-            onTap: onTap,
-            child: Material(
-              color: Colors.transparent,
-              borderRadius: radius,
-              child: InkWell(
-                onTap: onTap,
+            scaleOnly: true,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
                 borderRadius: radius,
-                child: box,
+                boxShadow: decoration.boxShadow,
+              ),
+              child: Material(
+                color: Colors.transparent,
+                borderRadius: radius,
+                child: Ink(
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: radius,
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: InkWell(
+                    onTap: onTap,
+                    borderRadius: radius,
+                    child: Padding(padding: padding, child: child),
+                  ),
+                ),
               ),
             ),
           );
 
-    return margin == null
-        ? interactive
-        : Padding(padding: margin!, child: interactive);
+    if (margin == null) return card;
+    return Padding(padding: margin!, child: card);
   }
 }

@@ -24,15 +24,19 @@ class ResearchTile extends StatelessWidget {
       child: Row(
         children: [
           Container(
-            width: 40,
-            height: 40,
+            width: 42,
+            height: 42,
             decoration: BoxDecoration(
               color: AppColors.mintTint,
               borderRadius: BorderRadius.circular(13),
+              border: Border.all(
+                color: AppColors.green.withValues(alpha: 0.12),
+              ),
             ),
             child: const Icon(
-              Icons.auto_awesome_outlined,
+              Icons.auto_awesome_rounded,
               color: AppColors.green,
+              size: 20,
             ),
           ),
           const SizedBox(width: 13),
@@ -56,17 +60,18 @@ class ResearchTile extends StatelessWidget {
                       label: Formatters.titleCase(item.status),
                       tone: StatusBadge.toneForStatus(item.status),
                     ),
-                    Text(
-                      host.isEmpty ? date : '$host · $date',
-                      style: AppTextStyles.small,
-                    ),
+                    if (host.isNotEmpty || date.isNotEmpty)
+                      Text(
+                        host.isEmpty ? date : '$host · $date',
+                        style: AppTextStyles.small,
+                      ),
                   ],
                 ),
               ],
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
-          const Icon(Icons.chevron_right, color: AppColors.muted),
+          const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
         ],
       ),
     );

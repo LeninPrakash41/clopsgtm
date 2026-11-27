@@ -9,6 +9,10 @@ abstract final class AppConfig {
 
   static const Duration requestTimeout = Duration(seconds: 40);
 
+  /// Global asset path for the app logo; falls back to the default vector badge
+  /// when the image file is not present yet.
+  static const String logoAssetPath = 'assets/images/logo.png';
+
   static String get apiBaseUrl {
     if (configuredBaseUrl.isNotEmpty) return configuredBaseUrl;
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {

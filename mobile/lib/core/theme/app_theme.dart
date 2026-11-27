@@ -13,12 +13,13 @@ abstract final class AppTheme {
       seedColor: AppColors.green,
       surface: AppColors.surface,
     ),
-    fontFamily: 'Roboto',
+    fontFamily: AppTextStyles.fontFamily,
     appBarTheme: const AppBarTheme(
       backgroundColor: AppColors.canvas,
       foregroundColor: AppColors.ink,
       elevation: 0,
       titleTextStyle: TextStyle(
+        fontFamily: AppTextStyles.fontFamily,
         color: AppColors.ink,
         fontSize: 20,
         fontWeight: FontWeight.w700,
@@ -27,10 +28,41 @@ abstract final class AppTheme {
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: AppColors.inputFill,
-      hintStyle: const TextStyle(color: AppColors.muted),
+      hintStyle: TextStyle(
+        fontFamily: AppTextStyles.fontFamily,
+        color: AppColors.muted.withValues(alpha: 0.68),
+        fontSize: 14,
+        fontWeight: FontWeight.w400,
+      ),
+      labelStyle: const TextStyle(
+        fontFamily: AppTextStyles.fontFamily,
+        color: AppColors.muted,
+        fontWeight: FontWeight.w400,
+      ),
+      floatingLabelStyle: const TextStyle(
+        fontFamily: AppTextStyles.fontFamily,
+        color: AppColors.green,
+        fontWeight: FontWeight.w600,
+      ),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppRadius.md),
-        borderSide: BorderSide.none,
+        borderSide: const BorderSide(color: AppColors.border),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        borderSide: const BorderSide(color: AppColors.border),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        borderSide: const BorderSide(color: AppColors.green, width: 1.5),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        borderSide: const BorderSide(color: AppColors.errorBorder),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        borderSide: const BorderSide(color: AppColors.errorText, width: 1.5),
       ),
       contentPadding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.lg,
@@ -50,16 +82,45 @@ abstract final class AppTheme {
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
+        backgroundColor: AppColors.surface,
         foregroundColor: AppColors.ink,
-        padding: const EdgeInsets.symmetric(vertical: 15),
+        side: const BorderSide(color: AppColors.border),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: 15,
+        ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
         ),
+        textStyle: const TextStyle(
+          fontFamily: AppTextStyles.fontFamily,
+          fontSize: 15,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     ),
-    navigationBarTheme: const NavigationBarThemeData(
+    navigationBarTheme: NavigationBarThemeData(
       backgroundColor: AppColors.surface,
+      surfaceTintColor: Colors.transparent,
       indicatorColor: AppColors.mintTint,
+      height: 70,
+      labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+      labelTextStyle: WidgetStateProperty.resolveWith((states) {
+        final selected = states.contains(WidgetState.selected);
+        return TextStyle(
+          fontFamily: AppTextStyles.fontFamily,
+          fontSize: 12,
+          fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+          color: selected ? AppColors.ink : AppColors.muted,
+        );
+      }),
+      iconTheme: WidgetStateProperty.resolveWith((states) {
+        final selected = states.contains(WidgetState.selected);
+        return IconThemeData(
+          size: 22,
+          color: selected ? AppColors.green : AppColors.muted,
+        );
+      }),
     ),
     snackBarTheme: const SnackBarThemeData(
       behavior: SnackBarBehavior.floating,

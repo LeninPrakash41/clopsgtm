@@ -14,6 +14,7 @@ abstract final class AppColors {
   // Soft surface tints
   static const Color mintTint = Color(0xFFE7F4EF);
   static const Color mintSoft = Color(0xFFE8F4EF);
+  static const Color splashBottom = Color(0xFFEBF4F0);
   static const Color avatarMint = Color(0xFFE3F1EC);
   static const Color blueTint = Color(0xFFEAF0FA);
   static const Color workflowTint = Color(0xFFECF0F8);
@@ -39,4 +40,9 @@ abstract final class AppColors {
   // Subtle card shadows
   static const Color shadow = Color(0x0D17243A);
   static const Color heroShadow = Color(0x2417243A);
+
+  // Light-theme splash accents
+  static const Color splashHalo = Color(0x1E168A70);
+  static const Color splashOrbit = Color(0xFFD7E4DF);
+  static const Color splashOrbitDot = Color(0xFF9FB6C8);
 }

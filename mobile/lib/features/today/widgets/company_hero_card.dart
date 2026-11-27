@@ -21,6 +21,8 @@ class CompanyHeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final host = Formatters.extractHost(company?.websiteUrl ?? '');
+
     final card = Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
@@ -44,8 +46,8 @@ class CompanyHeroCard extends StatelessWidget {
             right: -36,
             top: -36,
             child: Container(
-              width: 140,
-              height: 140,
+              width: 148,
+              height: 148,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: AppColors.heroMint.withValues(alpha: 0.08),
@@ -97,6 +99,9 @@ class CompanyHeroCard extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: Colors.white.withValues(alpha: 0.14),
                           borderRadius: BorderRadius.circular(AppRadius.pill),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.12),
+                          ),
                         ),
                         child: const Row(
                           mainAxisSize: MainAxisSize.min,
@@ -130,35 +135,51 @@ class CompanyHeroCard extends StatelessWidget {
                 Text(
                   'A clearer view of what to do next to find, reach, and win your market.',
                   style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.78),
+                    color: Colors.white.withValues(alpha: 0.8),
                     fontSize: 14,
                     height: 1.45,
                   ),
                 ),
-                const SizedBox(height: 18),
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.language,
-                      size: 15,
-                      color: AppColors.heroMint,
+                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                    vertical: 9,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.08),
                     ),
-                    const SizedBox(width: 7),
-                    Expanded(
-                      child: Text(
-                        Formatters.extractHost(company?.websiteUrl ?? ''),
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.85),
-                          fontSize: 13,
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.language_rounded,
+                        size: 15,
+                        color: AppColors.heroMint,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          host.isEmpty ? 'No domain configured' : host,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.9),
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ),
-                    ),
-                    const Icon(
-                      Icons.arrow_outward,
-                      size: 16,
-                      color: Colors.white70,
-                    ),
-                  ],
+                      const Icon(
+                        Icons.arrow_outward_rounded,
+                        size: 15,
+                        color: Colors.white70,
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),

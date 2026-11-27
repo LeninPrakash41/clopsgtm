@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/navigation/app_page_route.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/formatters.dart';
@@ -17,6 +16,7 @@ import '../shared/widgets/app_snackbar.dart';
 import '../shared/widgets/brand_mark.dart';
 import '../shared/widgets/empty_state_view.dart';
 import '../shared/widgets/error_card.dart';
+import '../shared/widgets/fade_through_switcher.dart';
 import '../shared/widgets/loading_view.dart';
 import '../shared/widgets/user_avatar.dart';
 import '../today/today_tab.dart';
@@ -83,59 +83,53 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
   @override
   Widget build(BuildContext context) {
     final tab = ref.watch(navigationTabProvider);
-    final switchDuration = AppMotion.reduceMotion(context)
-        ? Duration.zero
-        : AppMotion.normal;
 
     return Scaffold(
-      body: AnimatedSwitcher(
-        duration: switchDuration,
-        switchInCurve: AppMotion.standard,
-        child: tab == 3
-            ? const SettingsTab(key: ValueKey('tab-settings'))
-            : _buildWorkspaceBody(
-                tab,
-                switchDuration,
-                key: ValueKey('tab-workspace-$tab'),
-              ),
+      body: FadeThroughSwitcher(
+        alignment: Alignment.topCenter,
+        child: ColoredBox(
+          key: ValueKey('tab-$tab'),
+          color: AppColors.canvas,
+          child: tab == 3 ? const SettingsTab() : _buildWorkspaceBody(tab),
+        ),
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: tab,
-        onDestinationSelected: (index) =>
-            ref.read(navigationTabProvider.notifier).select(index),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.grid_view_rounded),
-            label: 'Today',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.insights_rounded),
-            label: 'Research',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.account_tree_rounded),
-            label: 'Workflows',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.tune_rounded),
-            label: 'Settings',
-          ),
-        ],
+      bottomNavigationBar: DecoratedBox(
+        decoration: const BoxDecoration(
+          border: Border(top: BorderSide(color: AppColors.border)),
+        ),
+        child: NavigationBar(
+          selectedIndex: tab,
+          onDestinationSelected: (index) =>
+              ref.read(navigationTabProvider.notifier).select(index),
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.grid_view_rounded),
+              label: 'Today',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.insights_rounded),
+              label: 'Research',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.account_tree_rounded),
+              label: 'Workflows',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.tune_rounded),
+              label: 'Settings',
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildWorkspaceBody(
-    int tab,
-    Duration switchDuration, {
-    Key? key,
-  }) {
+  Widget _buildWorkspaceBody(int tab) {
     final account = ref.watch(sessionProvider).value;
     final workspaceAsync = ref.watch(workspaceProvider);
     Future<void> refresh() => ref.read(workspaceProvider.notifier).refresh();
 
     return SafeArea(
-      key: key,
       child: RefreshIndicator(
         color: AppColors.green,
         onRefresh: refresh,
@@ -153,9 +147,18 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
                   children: [
                     const BrandMark(compact: true),
                     const Spacer(),
-                    UserAvatar(
-                      name: account?.user.fullName ?? 'Founder',
-                      radius: 19,
+                    Semantics(
+                      button: true,
+                      label: 'Open settings',
+                      child: InkWell(
+                        onTap: () =>
+                            ref.read(navigationTabProvider.notifier).select(3),
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
+                        child: UserAvatar(
+                          name: account?.user.fullName ?? 'Founder',
+                          radius: 19,
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -176,23 +179,20 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
                             style: AppTextStyles.bodyMuted,
                           ),
                           const SizedBox(height: 5),
-                          AnimatedSwitcher(
-                            duration: switchDuration,
-                            layoutBuilder: (current, previous) => Stack(
-                              alignment: Alignment.centerLeft,
-                              children: [...previous, ?current],
-                            ),
-                            child: Text(
-                              _titles[tab],
-                              key: ValueKey(_titles[tab]),
-                              style: AppTextStyles.pageTitle,
-                            ),
+                          Text(
+                            _titles[tab],
+                            style: AppTextStyles.pageTitle,
                           ),
                         ],
                       ),
                     ),
                     if (tab == 1)
                       IconButton.filledTonal(
+                        tooltip: 'Analyze website',
+                        style: IconButton.styleFrom(
+                          backgroundColor: AppColors.mintTint,
+                          foregroundColor: AppColors.green,
+                        ),
                         onPressed: workspaceAsync.isLoading || _researchBusy
                             ? null
                             : _startResearch,
@@ -254,12 +254,14 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
                     )
                   else if (tab == 1)
                     ResearchTab(
+                      company: workspace.selectedCompany,
                       research: workspace.research,
                       onStartResearch: _startResearch,
                       isRunning: _researchBusy,
                     )
                   else
                     WorkflowsTab(
+                      company: workspace.selectedCompany,
                       workflows: workspace.workflows,
                       onRunWorkflow: _runWorkflow,
                       runningWorkflowId: _runningWorkflowId,

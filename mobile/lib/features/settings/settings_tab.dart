@@ -16,6 +16,8 @@ import '../shared/widgets/app_snackbar.dart';
 import '../shared/widgets/app_surface_card.dart';
 import '../shared/widgets/brand_mark.dart';
 import '../shared/widgets/fade_slide_in.dart';
+import '../shared/widgets/pressable_scale.dart';
+import '../shared/widgets/section_header.dart';
 import '../shared/widgets/status_badge.dart';
 import '../shared/widgets/user_avatar.dart';
 import 'widgets/openai_key_dialog.dart';
@@ -61,8 +63,9 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
     final planName = Formatters.titleCase(
       account?.subscription?.planCode ?? 'free',
     );
-    final website = company?.websiteUrl.isNotEmpty == true
-        ? company!.websiteUrl
+    final rawWebsite = company?.websiteUrl ?? '';
+    final website = rawWebsite.isNotEmpty
+        ? Formatters.extractHost(rawWebsite)
         : 'Not set';
 
     final hasOpenAi =
@@ -73,41 +76,41 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.xl,
+          18,
           AppSpacing.xl,
-          AppSpacing.xl,
-          30,
+          AppSpacing.xxxl,
         ),
         children: [
-          const FadeSlideIn(
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: BrandMark(compact: true),
+          FadeSlideIn(
+            child: Row(
+              children: [
+                const BrandMark(compact: true),
+                const Spacer(),
+                UserAvatar(name: fullName, radius: 19),
+              ],
             ),
           ),
-          const SizedBox(height: 30),
+          const SizedBox(height: 18),
           FadeSlideIn(
             delay: AppMotion.staggerFor(1),
             child: const Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Text('Account & workspace', style: AppTextStyles.bodyMuted),
+                SizedBox(height: 4),
                 Text('Settings', style: AppTextStyles.pageTitle),
-                SizedBox(height: 6),
-                Text(
-                  'Your account and workspace details.',
-                  style: AppTextStyles.bodyMedium,
-                ),
               ],
             ),
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: AppSpacing.lg),
           FadeSlideIn(
             delay: AppMotion.staggerFor(2),
             child: AppSurfaceCard(
-              padding: const EdgeInsets.all(18),
+              padding: const EdgeInsets.all(AppSpacing.lg),
               borderRadius: AppRadius.panel,
               child: Row(
                 children: [
-                  UserAvatar(name: fullName),
+                  UserAvatar(name: fullName, radius: 24),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
                     child: Column(
@@ -115,13 +118,23 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                       children: [
                         Text(
                           fullName,
-                          style: AppTextStyles.tileTitle.copyWith(fontSize: 14),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.cardTitle.copyWith(fontSize: 15),
                         ),
-                        const SizedBox(height: AppSpacing.xs),
-                        Text(email, style: AppTextStyles.caption),
+                        if (email.isNotEmpty) ...[
+                          const SizedBox(height: 3),
+                          Text(
+                            email,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyles.caption,
+                          ),
+                        ],
                       ],
                     ),
                   ),
+                  const SizedBox(width: AppSpacing.sm),
                   StatusBadge(
                     label: Formatters.titleCase(account?.role ?? 'member'),
                     tone: StatusTone.info,
@@ -130,118 +143,160 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
               ),
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: AppSpacing.lg),
+          const SectionHeader(title: 'Workspace'),
+          const SizedBox(height: AppSpacing.sm),
           FadeSlideIn(
             delay: AppMotion.staggerFor(3),
-            child: Column(
-              children: [
-                SettingRow(
-                  icon: Icons.business_outlined,
-                  label: 'Workspace',
-                  value: orgName,
-                ),
-                SettingRow(
-                  icon: Icons.stars_outlined,
-                  label: 'Plan',
-                  value: planName,
-                ),
-                SettingRow(
-                  icon: Icons.language_outlined,
-                  label: 'Website',
-                  value: website,
-                ),
-              ],
+            child: AppSurfaceCard(
+              padding: EdgeInsets.zero,
+              borderRadius: AppRadius.largeCard,
+              child: Column(
+                children: [
+                  SettingRow(
+                    grouped: true,
+                    icon: Icons.business_outlined,
+                    label: 'Workspace',
+                    value: orgName,
+                  ),
+                  const Divider(
+                    height: 1,
+                    thickness: 1,
+                    color: AppColors.border,
+                    indent: 60,
+                  ),
+                  SettingRow(
+                    grouped: true,
+                    icon: Icons.stars_outlined,
+                    label: 'Plan',
+                    value: planName,
+                  ),
+                  const Divider(
+                    height: 1,
+                    thickness: 1,
+                    color: AppColors.border,
+                    indent: 60,
+                  ),
+                  SettingRow(
+                    grouped: true,
+                    icon: Icons.language_outlined,
+                    label: 'Website',
+                    value: website,
+                  ),
+                ],
+              ),
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.lg),
+          const SectionHeader(title: 'AI & integrations'),
+          const SizedBox(height: AppSpacing.sm),
           FadeSlideIn(
             delay: AppMotion.staggerFor(4),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'AI & integrations',
-                  style: AppTextStyles.subSectionHeading,
-                ),
-                const SizedBox(height: 10),
-                AppSurfaceCard(
-                  onTap: _savingKey ? null : _addOpenAiKey,
-                  padding: const EdgeInsets.all(AppSpacing.lg),
-                  borderRadius: 16,
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 38,
-                        height: 38,
-                        decoration: BoxDecoration(
-                          color: AppColors.mintTint,
-                          borderRadius: BorderRadius.circular(AppRadius.sm),
-                        ),
-                        child: const Icon(
-                          Icons.auto_awesome,
-                          color: AppColors.green,
-                          size: 20,
-                        ),
+            child: AppSurfaceCard(
+              onTap: _savingKey ? null : _addOpenAiKey,
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              borderRadius: AppRadius.largeCard,
+              child: Row(
+                children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: AppColors.mintTint,
+                      borderRadius: BorderRadius.circular(13),
+                      border: Border.all(
+                        color: AppColors.green.withValues(alpha: 0.12),
                       ),
-                      const SizedBox(width: AppSpacing.md),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                    ),
+                    child: const Icon(
+                      Icons.auto_awesome_rounded,
+                      color: AppColors.green,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
                           children: [
-                            Row(
-                              children: [
-                                Text(
-                                  'OpenAI',
-                                  style: AppTextStyles.tileTitle.copyWith(
-                                    fontSize: 14,
-                                  ),
-                                ),
-                                const SizedBox(width: AppSpacing.sm),
-                                if (!loadingKeys)
-                                  StatusBadge(
-                                    label: hasOpenAi ? 'Active' : 'Not set',
-                                    tone: hasOpenAi
-                                        ? StatusTone.success
-                                        : StatusTone.neutral,
-                                    showDot: hasOpenAi,
-                                  ),
-                              ],
-                            ),
-                            const SizedBox(height: AppSpacing.xs),
                             Text(
-                              loadingKeys
-                                  ? 'Checking connection…'
-                                  : hasOpenAi
-                                  ? 'Connected · key is encrypted'
-                                  : 'Connect a key for AI research and workflows',
-                              style: AppTextStyles.small,
+                              'OpenAI',
+                              style: AppTextStyles.tileTitle.copyWith(
+                                fontSize: 14,
+                              ),
                             ),
+                            const SizedBox(width: AppSpacing.sm),
+                            if (!loadingKeys)
+                              StatusBadge(
+                                label: hasOpenAi ? 'Active' : 'Not set',
+                                tone: hasOpenAi
+                                    ? StatusTone.success
+                                    : StatusTone.neutral,
+                                showDot: hasOpenAi,
+                              ),
                           ],
                         ),
-                      ),
-                      TextButton(
-                        onPressed: _savingKey ? null : _addOpenAiKey,
-                        child: Text(
-                          _savingKey
-                              ? 'Saving…'
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          loadingKeys
+                              ? 'Checking connection…'
                               : hasOpenAi
-                              ? 'Update'
-                              : 'Connect',
+                              ? 'Connected · key is encrypted'
+                              : 'Connect a key for AI research and workflows',
+                          style: AppTextStyles.small,
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                  const SizedBox(width: AppSpacing.xs),
+                  TextButton(
+                    onPressed: _savingKey ? null : _addOpenAiKey,
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.green,
+                      backgroundColor: AppColors.mintTint,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
+                      ),
+                      textStyle: const TextStyle(
+                        fontFamily: AppTextStyles.fontFamily,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    child: Text(
+                      _savingKey
+                          ? 'Saving…'
+                          : hasOpenAi
+                          ? 'Update'
+                          : 'Connect',
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: AppSpacing.xxl),
           FadeSlideIn(
             delay: AppMotion.staggerFor(5),
-            child: OutlinedButton.icon(
-              onPressed: () => ref.read(sessionProvider.notifier).signOut(),
-              icon: const Icon(Icons.logout),
-              label: const Text('Sign out'),
+            child: PressableScale(
+              scaleOnly: true,
+              haptic: true,
+              child: SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () => ref.read(sessionProvider.notifier).signOut(),
+                  icon: const Icon(Icons.logout_rounded, size: 18),
+                  label: const Text('Sign out'),
+                ),
+              ),
             ),
           ),
         ],

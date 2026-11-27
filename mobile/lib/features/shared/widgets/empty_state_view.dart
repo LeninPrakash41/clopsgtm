@@ -18,18 +18,26 @@ class EmptyStateView extends StatelessWidget {
   final String subtitle;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(
-      AppSpacing.xxl,
-      50,
-      AppSpacing.xxl,
-      30,
+  Widget build(BuildContext context) => AppSurfaceCard(
+    padding: const EdgeInsets.symmetric(
+      horizontal: AppSpacing.xxl,
+      vertical: AppSpacing.xxxl,
     ),
+    borderRadius: AppRadius.panel,
     child: Column(
+      mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Icon(icon, size: 42, color: AppColors.green),
-        const SizedBox(height: 14),
+        Container(
+          width: 58,
+          height: 58,
+          decoration: BoxDecoration(
+            color: AppColors.mintTint,
+            borderRadius: BorderRadius.circular(AppRadius.largeCard),
+          ),
+          child: Icon(icon, size: 28, color: AppColors.green),
+        ),
+        const SizedBox(height: AppSpacing.lg),
         Text(
           title,
           textAlign: TextAlign.center,
@@ -53,7 +61,27 @@ class EmptyInlineCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AppSurfaceCard(
-    padding: const EdgeInsets.all(18),
-    child: Text(text, style: AppTextStyles.bodyMuted.copyWith(height: 1.4)),
+    padding: const EdgeInsets.all(AppSpacing.lg),
+    child: Row(
+      children: [
+        Container(
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(
+            color: AppColors.neutralSurface,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: const Icon(
+            Icons.info_outline_rounded,
+            size: 18,
+            color: AppColors.muted,
+          ),
+        ),
+        const SizedBox(width: AppSpacing.md),
+        Expanded(
+          child: Text(text, style: AppTextStyles.bodyMuted.copyWith(height: 1.4)),
+        ),
+      ],
+    ),
   );
 }

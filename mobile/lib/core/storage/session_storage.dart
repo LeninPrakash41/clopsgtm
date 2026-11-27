@@ -1,10 +1,11 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Persists the bearer session token locally across app restarts.
+/// Persists local session token and first-run onboarding state.
 class SessionStorage {
   const SessionStorage();
 
   static const _tokenKey = 'session_token';
+  static const _onboardingKey = 'onboarding_seen';
 
   Future<String?> readToken() async {
     final prefs = await SharedPreferences.getInstance();
@@ -20,5 +21,15 @@ class SessionStorage {
   Future<void> clearToken() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_tokenKey);
+  }
+
+  Future<bool> readOnboardingSeen() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_onboardingKey) ?? false;
+  }
+
+  Future<void> markOnboardingSeen() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_onboardingKey, true);
   }
 }

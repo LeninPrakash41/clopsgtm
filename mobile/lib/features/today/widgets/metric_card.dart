@@ -13,6 +13,8 @@ class MetricCard extends StatelessWidget {
     required this.count,
     required this.icon,
     required this.tint,
+    this.iconColor = AppColors.green,
+    this.subtitle,
     this.onTap,
   });
 
@@ -20,6 +22,8 @@ class MetricCard extends StatelessWidget {
   final int count;
   final IconData icon;
   final Color tint;
+  final Color iconColor;
+  final String? subtitle;
   final VoidCallback? onTap;
 
   @override
@@ -33,13 +37,13 @@ class MetricCard extends StatelessWidget {
         Row(
           children: [
             Container(
-              width: 36,
-              height: 36,
+              width: 38,
+              height: 38,
               decoration: BoxDecoration(
                 color: tint,
                 borderRadius: BorderRadius.circular(AppRadius.sm),
               ),
-              child: Icon(icon, size: 19, color: AppColors.green),
+              child: Icon(icon, size: 19, color: iconColor),
             ),
             if (onTap != null) ...[
               const Spacer(),
@@ -54,7 +58,17 @@ class MetricCard extends StatelessWidget {
         const SizedBox(height: 14),
         AnimatedCounter(value: count, style: AppTextStyles.metricValue),
         const SizedBox(height: 3),
-        Text(title, style: AppTextStyles.small),
+        Text(
+          title,
+          style: AppTextStyles.labelBold.copyWith(
+            color: AppColors.ink,
+            fontSize: 13,
+          ),
+        ),
+        if (subtitle != null) ...[
+          const SizedBox(height: 2),
+          Text(subtitle!, style: AppTextStyles.small),
+        ],
       ],
     ),
   );

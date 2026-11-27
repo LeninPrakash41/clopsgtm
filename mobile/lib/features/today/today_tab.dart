@@ -48,6 +48,7 @@ class TodayTab extends ConsumerWidget {
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
+      backgroundColor: AppColors.surface,
       builder: (context) => SafeArea(
         child: ListView(
           shrinkWrap: true,
@@ -59,27 +60,90 @@ class TodayTab extends ConsumerWidget {
           ),
           children: [
             const Text('Switch workspace', style: AppTextStyles.sectionHeading),
-            const SizedBox(height: AppSpacing.md),
-            ...companies.map(
-              (company) => ListTile(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
-                ),
-                leading: const Icon(
-                  Icons.business_outlined,
-                  color: AppColors.green,
-                ),
-                title: Text(company.name),
-                subtitle: Text(Formatters.extractHost(company.websiteUrl)),
-                trailing: company.id == selected?.id
-                    ? const Icon(Icons.check_circle, color: AppColors.green)
-                    : null,
-                onTap: () {
-                  ref.read(workspaceProvider.notifier).selectCompany(company.id);
-                  Navigator.pop(context);
-                },
-              ),
+            const SizedBox(height: AppSpacing.xs),
+            const Text(
+              'Choose which company workspace to inspect.',
+              style: AppTextStyles.caption,
             ),
+            const SizedBox(height: AppSpacing.lg),
+            ...companies.map((company) {
+              final isSelected = company.id == selected?.id;
+              return Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                child: Material(
+                  color: isSelected
+                      ? AppColors.mintTint.withValues(alpha: 0.65)
+                      : AppColors.canvas,
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                    onTap: () {
+                      ref
+                          .read(workspaceProvider.notifier)
+                          .selectCompany(company.id);
+                      Navigator.pop(context);
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md,
+                        vertical: AppSpacing.md,
+                      ),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                        border: Border.all(
+                          color: isSelected
+                              ? AppColors.green.withValues(alpha: 0.35)
+                              : AppColors.border,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              color: isSelected
+                                  ? AppColors.surface
+                                  : AppColors.mintTint,
+                              borderRadius: BorderRadius.circular(AppRadius.sm),
+                            ),
+                            child: const Icon(
+                              Icons.business_outlined,
+                              color: AppColors.green,
+                              size: 20,
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.md),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  company.name,
+                                  style: AppTextStyles.tileTitle.copyWith(
+                                    fontSize: 14,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  Formatters.extractHost(company.websiteUrl),
+                                  style: AppTextStyles.small,
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (isSelected)
+                            const Icon(
+                              Icons.check_circle_rounded,
+                              color: AppColors.green,
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }),
           ],
         ),
       ),
@@ -136,9 +200,11 @@ class TodayTab extends ConsumerWidget {
                 Expanded(
                   child: MetricCard(
                     title: 'Research reports',
+                    subtitle: 'Market insights',
                     count: workspace.research.length,
                     icon: Icons.auto_awesome_rounded,
                     tint: AppColors.mintTint,
+                    iconColor: AppColors.green,
                     onTap: () => tabs.select(1),
                   ),
                 ),
@@ -146,9 +212,11 @@ class TodayTab extends ConsumerWidget {
                 Expanded(
                   child: MetricCard(
                     title: 'Ready workflows',
+                    subtitle: 'Playbooks',
                     count: workspace.readyWorkflowsCount,
                     icon: Icons.bolt_rounded,
                     tint: AppColors.blueTint,
+                    iconColor: AppColors.workflowIcon,
                     onTap: () => tabs.select(2),
                   ),
                 ),
@@ -184,6 +252,7 @@ class TodayTab extends ConsumerWidget {
           ),
           child: SectionHeader(
             title: 'Recent research',
+            count: workspace.research.length,
             actionLabel: 'See all',
             onAction: () => tabs.select(1),
           ),
@@ -222,6 +291,7 @@ class TodayTab extends ConsumerWidget {
           ),
           child: SectionHeader(
             title: 'Workflows',
+            count: workspace.workflows.length,
             actionLabel: 'View all',
             onAction: () => tabs.select(2),
           ),

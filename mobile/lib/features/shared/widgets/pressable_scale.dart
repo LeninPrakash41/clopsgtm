@@ -11,12 +11,16 @@ class PressableScale extends StatefulWidget {
     this.onTap,
     this.pressedScale = 0.975,
     this.haptic = false,
+    this.scaleOnly = false,
   });
 
   final Widget child;
   final VoidCallback? onTap;
   final double pressedScale;
   final bool haptic;
+
+  /// Scales on pointer press without intercepting child button taps.
+  final bool scaleOnly;
 
   @override
   State<PressableScale> createState() => _PressableScaleState();
@@ -32,8 +36,26 @@ class _PressableScaleState extends State<PressableScale> {
 
   @override
   Widget build(BuildContext context) {
-    if (widget.onTap == null) return widget.child;
+    if (widget.onTap == null && !widget.scaleOnly) return widget.child;
     final reduce = AppMotion.reduceMotion(context);
+    final scaled = AnimatedScale(
+      scale: (!reduce && _pressed) ? widget.pressedScale : 1.0,
+      duration: AppMotion.fast,
+      curve: AppMotion.standard,
+      child: widget.child,
+    );
+
+    if (widget.scaleOnly) {
+      return Listener(
+        onPointerDown: (_) {
+          _setPressed(true);
+          if (widget.haptic) HapticFeedback.selectionClick();
+        },
+        onPointerUp: (_) => _setPressed(false),
+        onPointerCancel: (_) => _setPressed(false),
+        child: scaled,
+      );
+    }
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -44,12 +66,7 @@ class _PressableScaleState extends State<PressableScale> {
         if (widget.haptic) HapticFeedback.selectionClick();
         widget.onTap?.call();
       },
-      child: AnimatedScale(
-        scale: (!reduce && _pressed) ? widget.pressedScale : 1.0,
-        duration: AppMotion.fast,
-        curve: AppMotion.standard,
-        child: widget.child,
-      ),
+      child: scaled,
     );
   }
 }
