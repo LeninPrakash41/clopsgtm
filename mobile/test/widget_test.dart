@@ -1,14 +1,149 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mobile/app.dart';
+import 'package:mobile/data/models/account.dart';
+import 'package:mobile/data/models/api_key_info.dart';
+import 'package:mobile/data/models/company.dart';
+import 'package:mobile/data/models/research_run.dart';
+import 'package:mobile/data/models/workflow.dart';
+import 'package:mobile/state/session_provider.dart';
+import 'package:mobile/state/settings_provider.dart';
+import 'package:mobile/state/workspace_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:mobile/main.dart';
+
+class _FakeSessionController extends SessionController {
+  _FakeSessionController(this._initial);
+  final Account? _initial;
+
+  @override
+  Future<Account?> build() async => _initial;
+}
+
+class _FakeWorkspaceController extends WorkspaceController {
+  _FakeWorkspaceController(this._initial);
+  final WorkspaceState _initial;
+
+  @override
+  Future<WorkspaceState> build() async => _initial;
+}
+
+class _FakeApiKeysController extends ApiKeysController {
+  _FakeApiKeysController(this._initial);
+  final List<ApiKeyInfo> _initial;
+
+  @override
+  Future<List<ApiKeyInfo>> build() async => _initial;
+}
 
 void main() {
-  testWidgets('shows Clops GTM sign in', (tester) async {
+  testWidgets('shows Clops GTM sign in when unauthenticated', (tester) async {
     SharedPreferences.setMockInitialValues({});
-    await tester.pumpWidget(const ClopsGtmApp());
-    await tester.pump(const Duration(milliseconds: 200));
-    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpWidget(const ProviderScope(child: ClopsGtmApp()));
+    await tester.pumpAndSettle();
+
     expect(find.text('Welcome back.'), findsOneWidget);
     expect(find.text('Sign in'), findsOneWidget);
+
+    await tester.tap(find.text('New to Clops GTM? Create a free account'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Build your GTM plan.'), findsOneWidget);
+    expect(find.text('Create free workspace'), findsOneWidget);
+  });
+
+  testWidgets('renders workspace tabs when signed in', (tester) async {
+    const account = Account(
+      token: 'test-token',
+      user: UserProfile(id: 1, email: 'founder@acme.com', fullName: 'Priya Nair'),
+      organization: OrganizationInfo(id: 1, name: 'Acme Labs'),
+      role: 'owner',
+      subscription: SubscriptionInfo(planCode: 'free', status: 'active'),
+    );
+
+    const company = Company(
+      id: 1,
+      name: 'Acme Labs',
+      websiteUrl: 'https://acme.com',
+    );
+
+    final workspace = WorkspaceState(
+      companies: const [company],
+      selectedCompany: company,
+      research: const [
+        ResearchRun(
+          id: 10,
+          companyId: 1,
+          status: 'completed',
+          sourceUrl: 'https://acme.com',
+          findings: {'title': 'Acme Market Analysis', 'summary': 'Good fit.'},
+        ),
+      ],
+      workflows: const [
+        Workflow(
+          id: 20,
+          companyId: 1,
+          name: 'Message house builder',
+          description: 'Build core positioning.',
+          trigger: 'manual',
+          enabled: true,
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sessionProvider.overrideWith(() => _FakeSessionController(account)),
+          workspaceProvider.overrideWith(
+            () => _FakeWorkspaceController(workspace),
+          ),
+          apiKeysProvider.overrideWith(
+            () => _FakeApiKeysController(const [
+              ApiKeyInfo(
+                id: 1,
+                provider: 'openai',
+                label: 'OpenAI',
+                hint: '1234',
+              ),
+            ]),
+          ),
+        ],
+        child: const ClopsGtmApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Today tab
+    expect(find.text('Today'), findsWidgets);
+    expect(find.text('Acme Labs'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Acme Market Analysis'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Acme Market Analysis'), findsOneWidget);
+
+    // Switch to Research tab
+    await tester.tap(find.byIcon(Icons.insights_rounded));
+    await tester.pumpAndSettle();
+    expect(find.text('Market research'), findsOneWidget);
+    expect(find.text('Analyze my website'), findsOneWidget);
+
+    // Switch to Workflows tab
+    await tester.tap(find.byIcon(Icons.account_tree_rounded));
+    await tester.pumpAndSettle();
+    expect(find.text('Message house builder'), findsOneWidget);
+
+    // Switch to Settings tab
+    await tester.tap(find.byIcon(Icons.tune_rounded));
+    await tester.pumpAndSettle();
+    expect(find.text('Connected · key is encrypted'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Sign out'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Sign out'), findsOneWidget);
   });
 }
