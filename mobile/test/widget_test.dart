@@ -19,9 +19,11 @@ import 'package:mobile/data/models/workflow.dart';
 import 'package:mobile/data/repositories/auth_repository.dart';
 import 'package:mobile/data/repositories/chat_repository.dart';
 import 'package:mobile/data/repositories/workspace_repository.dart';
+import 'package:mobile/core/utils/formatters.dart';
 import 'package:mobile/features/shared/widgets/brand_mark.dart';
+import 'package:mobile/features/shell/widgets/workspace_app_bar.dart';
 import 'package:mobile/features/shell/widgets/workspace_nav_bar.dart';
-import 'package:mobile/features/today/widgets/company_hero_card.dart';
+import 'package:mobile/features/overview/widgets/company_hero_card.dart';
 import 'package:mobile/state/core_providers.dart';
 import 'package:mobile/state/session_provider.dart';
 import 'package:mobile/state/settings_provider.dart';
@@ -311,9 +313,17 @@ void main() {
     await tester.pumpWidget(_signedInApp(workspace));
     await tester.pumpAndSettle();
 
-    // Today tab shows hero card + Switch badge + floating WorkspaceNavBar
+    // Overview tab shows WorkspaceAppBar (avatar, uppercase date, greeting + name),
+    // no BrandMark, hero card + Switch badge + floating WorkspaceNavBar
+    final appBarGreeting = '${Formatters.greeting()}, Priya Nair';
+    expect(find.byType(WorkspaceAppBar), findsOneWidget);
+    expect(find.byType(BrandMark), findsNothing);
+    expect(find.text(Formatters.fullDateUppercase()), findsOneWidget);
+    expect(find.text(appBarGreeting), findsOneWidget);
+    expect(find.text('PN'), findsOneWidget);
+    expect(find.byIcon(Icons.notifications_none_rounded), findsOneWidget);
     expect(find.byType(WorkspaceNavBar), findsOneWidget);
-    expect(find.text('Today'), findsWidgets);
+    expect(find.text('Overview'), findsWidgets);
     expect(find.text('Acme Labs'), findsOneWidget);
     expect(find.text('Switch'), findsOneWidget);
 
@@ -344,6 +354,9 @@ void main() {
     // Switch to Research tab
     await tester.tap(find.byIcon(Icons.insights_rounded));
     await tester.pumpAndSettle();
+    expect(find.byType(WorkspaceAppBar), findsOneWidget);
+    expect(find.byType(BrandMark), findsNothing);
+    expect(find.text(appBarGreeting), findsOneWidget);
     expect(find.text('Market research'), findsOneWidget);
     expect(find.text('Analyze my website'), findsOneWidget);
     expect(find.text('Market reports'), findsOneWidget);
@@ -351,21 +364,30 @@ void main() {
     // Switch to Workflows tab
     await tester.tap(find.byIcon(Icons.account_tree_rounded));
     await tester.pumpAndSettle();
+    expect(find.byType(WorkspaceAppBar), findsOneWidget);
+    expect(find.byType(BrandMark), findsNothing);
+    expect(find.text(appBarGreeting), findsOneWidget);
     expect(find.text('Your playbooks'), findsOneWidget);
     expect(find.text('Message house builder'), findsOneWidget);
     expect(find.text('Manual'), findsOneWidget);
     expect(find.text('Ready'), findsOneWidget);
 
-    // Switch to Settings tab
-    await tester.tap(find.byIcon(Icons.tune_rounded));
+    // Tapping profile in WorkspaceAppBar opens Settings tab (no BrandMark)
+    await tester.tap(find.text(appBarGreeting));
     await tester.pumpAndSettle();
+    expect(find.byType(WorkspaceAppBar), findsOneWidget);
+    expect(find.byType(BrandMark), findsNothing);
+    expect(find.text(appBarGreeting), findsOneWidget);
     expect(find.text('Account & workspace'), findsOneWidget);
+    expect(find.text('Acme Labs'), findsOneWidget);
+    expect(find.text('Beta Corp'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Active'),
       150,
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Active'), findsOneWidget);
+    expect(find.text('•••• 1234'), findsOneWidget);
     expect(find.text('Connected · key is encrypted'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Sign out'),
@@ -586,7 +608,7 @@ void main() {
   });
 
   testWidgets(
-    'Today screen shows AI Chat floating button and opens CopilotChatScreen',
+    'Overview screen shows AI Chat floating button and opens CopilotChatScreen',
     (tester) async {
       const company = Company(
         id: 1,
@@ -628,7 +650,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Floating AI Chat button is visible on Today tab only
+      // Floating AI Chat button is visible on Overview tab only
       expect(find.text('AI Chat'), findsOneWidget);
 
       await tester.tap(find.byIcon(Icons.insights_rounded));
@@ -856,5 +878,51 @@ void main() {
     await tester.tap(find.text('Switch'));
     await tester.pumpAndSettle();
     expect(switchTapped, true);
+  });
+
+  testWidgets('Settings Sign out asks for confirmation before signing out', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'onboarding_seen': true});
+    await tester.pumpWidget(
+      _signedInApp(
+        const WorkspaceState(
+          companies: [
+            Company(id: 1, name: 'Acme Labs', websiteUrl: 'https://acme.com'),
+          ],
+          selectedCompany: Company(
+            id: 1,
+            name: 'Acme Labs',
+            websiteUrl: 'https://acme.com',
+          ),
+          research: [],
+          workflows: [],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.tune_rounded));
+    await tester.pumpAndSettle();
+
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -450));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -450));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign out'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sign out?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Security & support'), findsOneWidget);
+
+    await tester.tap(find.text('Sign out'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sign out?'), findsOneWidget);
+    await tester.tap(find.text('Sign out').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Welcome back.'), findsOneWidget);
   });
 }

@@ -15,6 +15,31 @@ abstract final class Formatters {
     'Dec',
   ];
 
+  static const List<String> _weekdays = [
+    'MONDAY',
+    'TUESDAY',
+    'WEDNESDAY',
+    'THURSDAY',
+    'FRIDAY',
+    'SATURDAY',
+    'SUNDAY',
+  ];
+
+  static const List<String> _fullMonths = [
+    'JANUARY',
+    'FEBRUARY',
+    'MARCH',
+    'APRIL',
+    'MAY',
+    'JUNE',
+    'JULY',
+    'AUGUST',
+    'SEPTEMBER',
+    'OCTOBER',
+    'NOVEMBER',
+    'DECEMBER',
+  ];
+
   static String initials(String name) {
     final bits = name.trim().split(RegExp(r'\s+'));
     final joined = bits
@@ -26,9 +51,16 @@ abstract final class Formatters {
 
   static String greeting([DateTime? now]) {
     final h = (now ?? DateTime.now()).hour;
-    if (h < 12) return 'Good morning';
-    if (h < 17) return 'Good afternoon';
-    return 'Good evening';
+    if (h < 12) return 'Good Morning';
+    if (h < 17) return 'Good Afternoon';
+    return 'Good Evening';
+  }
+
+  static String fullDateUppercase([DateTime? now]) {
+    final date = (now ?? DateTime.now()).toLocal();
+    final weekday = _weekdays[date.weekday - 1];
+    final month = _fullMonths[date.month - 1];
+    return '$weekday, ${date.day} $month ${date.year}';
   }
 
   static String normalizeWebsiteUrl(String value) {
@@ -74,6 +106,16 @@ abstract final class Formatters {
     } catch (_) {
       return '';
     }
+  }
+
+  static String displayName(String? value, {String fallback = 'Founder'}) {
+    final trimmed = (value ?? '').trim();
+    if (trimmed.isEmpty) return fallback;
+    return trimmed
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .map((w) => '${w[0].toUpperCase()}${w.substring(1)}')
+        .join(' ');
   }
 
   static String titleCase(dynamic value) => (value?.toString() ?? '')

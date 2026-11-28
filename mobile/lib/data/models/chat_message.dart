@@ -56,7 +56,7 @@ class ChatMessage {
   }
 
   /// Whether this assistant message modified workspace data that should be
-  /// refreshed across Today / Research / Workflows.
+  /// refreshed across Overview / Research / Workflows.
   bool get triggeredWorkspaceRefresh {
     const mutating = <String>{
       'research_queued',

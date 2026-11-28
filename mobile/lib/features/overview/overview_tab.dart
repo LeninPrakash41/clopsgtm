@@ -25,8 +25,8 @@ import 'widgets/company_hero_card.dart';
 import 'widgets/metric_card.dart';
 import 'widgets/next_step_card.dart';
 
-class TodayTab extends ConsumerWidget {
-  const TodayTab({
+class OverviewTab extends ConsumerWidget {
+  const OverviewTab({
     super.key,
     required this.workspace,
     required this.onRefresh,

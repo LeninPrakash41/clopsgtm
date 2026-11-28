@@ -61,7 +61,7 @@ abstract final class AppTextStyles {
 
   static const TextStyle sectionHeading = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 18,
+    fontSize: 14,
     fontWeight: FontWeight.w700,
     color: AppColors.ink,
   );

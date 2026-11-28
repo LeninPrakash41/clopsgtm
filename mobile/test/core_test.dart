@@ -32,6 +32,19 @@ void main() {
       expect(Formatters.titleCase('market_research'), 'Market Research');
       expect(Formatters.humanizeKey('idealCustomerProfile'), 'Ideal Customer Profile');
     });
+
+    test('fullDateUppercase formats weekday, day, month, and year', () {
+      expect(
+        Formatters.fullDateUppercase(DateTime(2026, 11, 28, 12, 30)),
+        'SATURDAY, 28 NOVEMBER 2026',
+      );
+    });
+
+    test('displayName capitalizes first letter of each name word', () {
+      expect(Formatters.displayName('karthi'), 'Karthi');
+      expect(Formatters.displayName('priya nair'), 'Priya Nair');
+      expect(Formatters.displayName('   '), 'Founder');
+    });
   });
 
   group('Typed models', () {

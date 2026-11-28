@@ -20,9 +20,10 @@ abstract final class AppColors {
   static const Color workflowTint = Color(0xFFECF0F8);
   static const Color workflowIcon = Color(0xFF526993);
 
-  // Hero welcome banner
+  // Hero welcome banner & curved app bar gradient
   static const Color heroStart = Color(0xFF1A2D45);
   static const Color heroEnd = Color(0xFF264661);
+  static const Color appBarEnd = Color(0xFF1A5A59);
   static const Color heroMint = Color(0xFFBDE8D7);
   static const Color brandArrow = Color(0xFF8BE0BE);
 

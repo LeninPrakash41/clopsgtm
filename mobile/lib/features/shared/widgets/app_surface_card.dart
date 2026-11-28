@@ -42,7 +42,12 @@ class AppSurfaceCard extends StatelessWidget {
     );
 
     final Widget card = onTap == null
-        ? Container(padding: padding, decoration: decoration, child: child)
+        ? Container(
+            clipBehavior: Clip.antiAlias,
+            padding: padding,
+            decoration: decoration,
+            child: child,
+          )
         : PressableScale(
             scaleOnly: true,
             child: DecoratedBox(

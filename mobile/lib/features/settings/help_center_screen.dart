@@ -31,7 +31,7 @@ class _HelpCenterScreenState extends ConsumerState<HelpCenterScreen> {
 
   void _openTarget(HelpActionTarget target) {
     final tabIndex = switch (target) {
-      HelpActionTarget.today => 0,
+      HelpActionTarget.overview => 0,
       HelpActionTarget.research => 1,
       HelpActionTarget.workflows => 2,
       HelpActionTarget.settings => 3,

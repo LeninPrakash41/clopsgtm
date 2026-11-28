@@ -11,6 +11,10 @@ class SettingRow extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.value,
+    this.subtitle,
+    this.iconTint = AppColors.mintTint,
+    this.iconColor = AppColors.green,
+    this.trailingIcon = Icons.chevron_right_rounded,
     this.grouped = false,
     this.onTap,
   });
@@ -18,6 +22,10 @@ class SettingRow extends StatelessWidget {
   final IconData icon;
   final String label;
   final String value;
+  final String? subtitle;
+  final Color iconTint;
+  final Color iconColor;
+  final IconData trailingIcon;
   final bool grouped;
   final VoidCallback? onTap;
 
@@ -26,43 +34,69 @@ class SettingRow extends StatelessWidget {
     final content = Padding(
       padding: EdgeInsets.symmetric(
         horizontal: AppSpacing.lg,
-        vertical: grouped ? 12 : 14,
+        vertical: grouped ? 13 : 14,
       ),
       child: Row(
         children: [
           Container(
-            width: 32,
-            height: 32,
+            width: 34,
+            height: 34,
             decoration: BoxDecoration(
-              color: AppColors.mintTint,
+              color: iconTint,
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(icon, color: AppColors.green, size: 17),
+            child: Icon(icon, color: iconColor, size: 17),
           ),
           const SizedBox(width: AppSpacing.md),
           Expanded(
-            child: Text(
-              label,
-              style: AppTextStyles.body.copyWith(color: AppColors.muted),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.body.copyWith(
+                    color: onTap != null ? AppColors.ink : AppColors.muted,
+                    fontWeight: onTap != null
+                        ? FontWeight.w600
+                        : FontWeight.w500,
+                  ),
+                ),
+                if (subtitle != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.small,
+                  ),
+                ],
+              ],
             ),
           ),
-          const SizedBox(width: AppSpacing.sm),
-          Flexible(
-            child: Text(
-              value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.end,
-              style: AppTextStyles.tileTitle.copyWith(fontSize: 14),
+          if (value.isNotEmpty) ...[
+            const SizedBox(width: AppSpacing.md),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 150),
+              child: Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.end,
+                style: onTap != null
+                    ? AppTextStyles.small.copyWith(
+                        color: AppColors.green,
+                        fontWeight: FontWeight.w600,
+                      )
+                    : AppTextStyles.tileTitle.copyWith(fontSize: 14),
+              ),
             ),
-          ),
+          ],
           if (onTap != null) ...[
-            const SizedBox(width: 6),
-            const Icon(
-              Icons.chevron_right_rounded,
-              size: 18,
-              color: AppColors.muted,
-            ),
+            const SizedBox(width: AppSpacing.xs),
+            Icon(trailingIcon, size: 18, color: AppColors.muted),
           ],
         ],
       ),
@@ -70,7 +104,10 @@ class SettingRow extends StatelessWidget {
 
     if (grouped) {
       if (onTap == null) return content;
-      return InkWell(onTap: onTap, child: content);
+      return Material(
+        color: Colors.transparent,
+        child: InkWell(onTap: onTap, child: content),
+      );
     }
     return AppSurfaceCard(
       margin: const EdgeInsets.only(bottom: 10),

@@ -1,4 +1,4 @@
-enum HelpActionTarget { today, research, workflows, settings }
+enum HelpActionTarget { overview, research, workflows, settings }
 
 class HelpTopic {
   const HelpTopic({
@@ -66,8 +66,8 @@ const List<HelpTopic> clopsHelpTopics = [
       'Scheduled runs use your organization’s OpenAI key and appear in Market research.',
       'Pause an agent to stop future scheduled runs.',
     ],
-    target: HelpActionTarget.today,
-    actionLabel: 'Open Today',
+    target: HelpActionTarget.overview,
+    actionLabel: 'Open Overview',
   ),
   HelpTopic(
     title: 'Build scheduled workflows',
