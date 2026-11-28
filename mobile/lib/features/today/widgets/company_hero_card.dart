@@ -13,11 +13,13 @@ class CompanyHeroCard extends StatelessWidget {
     required this.company,
     this.canSwitchCompany = false,
     this.onSwitchTap,
+    this.onWebsiteTap,
   });
 
   final Company? company;
   final bool canSwitchCompany;
   final VoidCallback? onSwitchTap;
+  final VoidCallback? onWebsiteTap;
 
   @override
   Widget build(BuildContext context) {
@@ -141,44 +143,58 @@ class CompanyHeroCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 16),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                    vertical: 9,
-                  ),
-                  decoration: BoxDecoration(
+                Semantics(
+                  link: host.isNotEmpty && onWebsiteTap != null,
+                  label: host.isEmpty
+                      ? 'No domain configured'
+                      : 'Open $host website',
+                  child: Material(
                     color: Colors.white.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(AppRadius.sm),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.08),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.language_rounded,
-                        size: 15,
-                        color: AppColors.heroMint,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          host.isEmpty ? 'No domain configured' : host,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.9),
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
+                      onTap: host.isEmpty ? null : onWebsiteTap,
+                      splashColor: Colors.white.withValues(alpha: 0.14),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md,
+                          vertical: 9,
+                        ),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(AppRadius.sm),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.08),
                           ),
                         ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.language_rounded,
+                              size: 15,
+                              color: AppColors.heroMint,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                host.isEmpty ? 'No domain configured' : host,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: Colors.white.withValues(alpha: 0.92),
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                            const Icon(
+                              Icons.arrow_outward_rounded,
+                              size: 15,
+                              color: Colors.white70,
+                            ),
+                          ],
+                        ),
                       ),
-                      const Icon(
-                        Icons.arrow_outward_rounded,
-                        size: 15,
-                        color: Colors.white70,
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ],

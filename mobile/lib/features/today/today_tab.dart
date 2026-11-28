@@ -6,6 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../core/utils/external_links.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/models/company.dart';
 import '../../data/models/research_run.dart';
@@ -13,6 +14,9 @@ import '../../data/models/workflow.dart';
 import '../../state/workspace_provider.dart';
 import '../research/research_report_screen.dart';
 import '../research/widgets/research_tile.dart';
+import '../settings/company_workspaces_screen.dart';
+import '../settings/widgets/company_form_dialog.dart';
+import '../shared/widgets/app_snackbar.dart';
 import '../shared/widgets/empty_state_view.dart';
 import '../shared/widgets/fade_slide_in.dart';
 import '../shared/widgets/section_header.dart';
@@ -49,7 +53,7 @@ class TodayTab extends ConsumerWidget {
       context: context,
       showDragHandle: true,
       backgroundColor: AppColors.surface,
-      builder: (context) => SafeArea(
+      builder: (sheetContext) => SafeArea(
         child: ListView(
           shrinkWrap: true,
           padding: const EdgeInsets.fromLTRB(
@@ -59,7 +63,28 @@ class TodayTab extends ConsumerWidget {
             AppSpacing.xl,
           ),
           children: [
-            const Text('Switch workspace', style: AppTextStyles.sectionHeading),
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Switch workspace',
+                    style: AppTextStyles.sectionHeading,
+                  ),
+                ),
+                TextButton(
+                  onPressed: () {
+                    Navigator.pop(sheetContext);
+                    Navigator.push(
+                      context,
+                      AppPageRoute(
+                        builder: (_) => const CompanyWorkspacesScreen(),
+                      ),
+                    );
+                  },
+                  child: const Text('Manage'),
+                ),
+              ],
+            ),
             const SizedBox(height: AppSpacing.xs),
             const Text(
               'Choose which company workspace to inspect.',
@@ -81,7 +106,7 @@ class TodayTab extends ConsumerWidget {
                       ref
                           .read(workspaceProvider.notifier)
                           .selectCompany(company.id);
-                      Navigator.pop(context);
+                      Navigator.pop(sheetContext);
                     },
                     child: Container(
                       padding: const EdgeInsets.symmetric(
@@ -144,6 +169,18 @@ class TodayTab extends ConsumerWidget {
                 ),
               );
             }),
+            const SizedBox(height: AppSpacing.sm),
+            OutlinedButton.icon(
+              onPressed: () async {
+                Navigator.pop(sheetContext);
+                final created = await CompanyFormDialog.show(context);
+                if (created != null && context.mounted) {
+                  showAppSnackBar(context, 'Company workspace created.');
+                }
+              },
+              icon: const Icon(Icons.add_rounded, size: 18),
+              label: const Text('Add company'),
+            ),
           ],
         ),
       ),
@@ -175,6 +212,12 @@ class TodayTab extends ConsumerWidget {
                 workspace.companies,
                 workspace.selectedCompany,
               ),
+              onWebsiteTap: workspace.selectedCompany == null
+                  ? null
+                  : () => openExternalWebsite(
+                      context,
+                      workspace.selectedCompany!.websiteUrl,
+                    ),
             ),
           ),
         ),

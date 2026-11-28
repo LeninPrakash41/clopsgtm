@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/navigation/app_page_route.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_motion.dart';
@@ -20,6 +21,9 @@ import '../shared/widgets/pressable_scale.dart';
 import '../shared/widgets/section_header.dart';
 import '../shared/widgets/status_badge.dart';
 import '../shared/widgets/user_avatar.dart';
+import 'change_password_screen.dart';
+import 'company_workspaces_screen.dart';
+import 'help_center_screen.dart';
 import 'widgets/openai_key_dialog.dart';
 import 'widgets/setting_row.dart';
 
@@ -53,7 +57,9 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
   @override
   Widget build(BuildContext context) {
     final Account? account = ref.watch(sessionProvider).value;
-    final Company? company = ref.watch(workspaceProvider).value?.selectedCompany;
+    final workspace = ref.watch(workspaceProvider).value;
+    final Company? company = workspace?.selectedCompany;
+    final companyCount = workspace?.companies.length ?? 0;
     final keysAsync = ref.watch(apiKeysProvider);
 
     final fullName = account?.user.fullName ?? 'Founder';
@@ -73,12 +79,13 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
     final loadingKeys = keysAsync.isLoading;
 
     return SafeArea(
+      bottom: false,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(
+        padding: EdgeInsets.fromLTRB(
           AppSpacing.xl,
           18,
           AppSpacing.xl,
-          AppSpacing.xxxl,
+          108 + MediaQuery.paddingOf(context).bottom,
         ),
         children: [
           FadeSlideIn(
@@ -144,7 +151,14 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
-          const SectionHeader(title: 'Workspace'),
+          SectionHeader(
+            title: 'Workspace',
+            actionLabel: 'Manage',
+            onAction: () => Navigator.push(
+              context,
+              AppPageRoute(builder: (_) => const CompanyWorkspacesScreen()),
+            ),
+          ),
           const SizedBox(height: AppSpacing.sm),
           FadeSlideIn(
             delay: AppMotion.staggerFor(3),
@@ -158,6 +172,25 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                     icon: Icons.business_outlined,
                     label: 'Workspace',
                     value: orgName,
+                  ),
+                  const Divider(
+                    height: 1,
+                    thickness: 1,
+                    color: AppColors.border,
+                    indent: 60,
+                  ),
+                  SettingRow(
+                    grouped: true,
+                    icon: Icons.apartment_rounded,
+                    label: 'Company workspaces',
+                    value:
+                        '$companyCount ${companyCount == 1 ? 'company' : 'companies'}',
+                    onTap: () => Navigator.push(
+                      context,
+                      AppPageRoute(
+                        builder: (_) => const CompanyWorkspacesScreen(),
+                      ),
+                    ),
                   ),
                   const Divider(
                     height: 1,
@@ -283,9 +316,53 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
               ),
             ),
           ),
-          const SizedBox(height: AppSpacing.xxl),
+          const SizedBox(height: AppSpacing.lg),
+          const SectionHeader(title: 'Security & support'),
+          const SizedBox(height: AppSpacing.sm),
           FadeSlideIn(
             delay: AppMotion.staggerFor(5),
+            child: AppSurfaceCard(
+              padding: EdgeInsets.zero,
+              borderRadius: AppRadius.largeCard,
+              child: Column(
+                children: [
+                  SettingRow(
+                    grouped: true,
+                    icon: Icons.lock_outline_rounded,
+                    label: 'Change password',
+                    value: 'Update',
+                    onTap: () => Navigator.push(
+                      context,
+                      AppPageRoute(
+                        builder: (_) => const ChangePasswordScreen(),
+                      ),
+                    ),
+                  ),
+                  const Divider(
+                    height: 1,
+                    thickness: 1,
+                    color: AppColors.border,
+                    indent: 60,
+                  ),
+                  SettingRow(
+                    grouped: true,
+                    icon: Icons.help_outline_rounded,
+                    label: 'Help center',
+                    value: 'Guides & docs',
+                    onTap: () => Navigator.push(
+                      context,
+                      AppPageRoute(
+                        builder: (_) => const HelpCenterScreen(),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xxl),
+          FadeSlideIn(
+            delay: AppMotion.staggerFor(6),
             child: PressableScale(
               scaleOnly: true,
               haptic: true,

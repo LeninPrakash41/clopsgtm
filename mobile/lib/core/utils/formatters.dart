@@ -31,6 +31,15 @@ abstract final class Formatters {
     return 'Good evening';
   }
 
+  static String normalizeWebsiteUrl(String value) {
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) return '';
+    if (RegExp(r'^https?://', caseSensitive: false).hasMatch(trimmed)) {
+      return trimmed;
+    }
+    return 'https://$trimmed';
+  }
+
   static String extractHost(String url) {
     final trimmed = url.trim();
     if (trimmed.isEmpty) return '';
@@ -51,6 +60,19 @@ abstract final class Formatters {
       return '${date.day} $month ${date.year}';
     } catch (_) {
       return 'Recently';
+    }
+  }
+
+  static String displayTime(dynamic value) {
+    if (value == null) return '';
+    try {
+      final date = DateTime.parse(value.toString()).toLocal();
+      final hour12 = date.hour % 12 == 0 ? 12 : date.hour % 12;
+      final minute = date.minute.toString().padLeft(2, '0');
+      final period = date.hour >= 12 ? 'PM' : 'AM';
+      return '$hour12:$minute $period';
+    } catch (_) {
+      return '';
     }
   }
 

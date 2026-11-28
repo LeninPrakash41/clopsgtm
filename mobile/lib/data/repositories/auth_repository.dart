@@ -44,4 +44,17 @@ class AuthRepository {
     );
     return Account.fromJson(Map<String, dynamic>.from(data as Map));
   }
+
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    await _api.post(
+      '/api/auth/change-password',
+      body: {
+        'current_password': currentPassword,
+        'new_password': newPassword,
+      },
+    );
+  }
 }

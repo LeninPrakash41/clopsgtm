@@ -1,4 +1,5 @@
 import '../../core/network/api_client.dart';
+import '../../core/utils/formatters.dart';
 import '../models/company.dart';
 import '../models/research_run.dart';
 import '../models/workflow.dart';
@@ -13,6 +14,39 @@ class WorkspaceRepository {
     return data
         .map((e) => Company.fromJson(Map<String, dynamic>.from(e as Map)))
         .toList(growable: false);
+  }
+
+  Future<Company> createCompany({
+    required String name,
+    required String websiteUrl,
+  }) async {
+    final data = await _api.post(
+      '/api/companies',
+      body: {
+        'name': name.trim(),
+        'website_url': Formatters.normalizeWebsiteUrl(websiteUrl),
+      },
+    );
+    return Company.fromJson(Map<String, dynamic>.from(data as Map));
+  }
+
+  Future<Company> updateCompany({
+    required int companyId,
+    required String name,
+    required String websiteUrl,
+  }) async {
+    final data = await _api.patch(
+      '/api/companies/$companyId',
+      body: {
+        'name': name.trim(),
+        'website_url': Formatters.normalizeWebsiteUrl(websiteUrl),
+      },
+    );
+    return Company.fromJson(Map<String, dynamic>.from(data as Map));
+  }
+
+  Future<void> deleteCompany(int companyId) async {
+    await _api.delete('/api/companies/$companyId');
   }
 
   Future<List<ResearchRun>> fetchResearch(int companyId) async {

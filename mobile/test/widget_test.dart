@@ -4,15 +4,25 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile/app.dart';
+import 'package:mobile/core/network/api_client.dart';
 import 'package:mobile/core/theme/app_text_styles.dart';
+import 'package:mobile/core/utils/external_links.dart';
 import 'package:mobile/data/models/account.dart';
 import 'package:mobile/data/models/api_key_info.dart';
+import 'package:mobile/data/models/chat_message.dart';
 import 'package:mobile/data/models/company.dart';
 import 'package:mobile/data/models/research_run.dart';
 import 'package:mobile/data/models/workflow.dart';
+import 'package:mobile/data/repositories/auth_repository.dart';
+import 'package:mobile/data/repositories/chat_repository.dart';
+import 'package:mobile/data/repositories/workspace_repository.dart';
 import 'package:mobile/features/shared/widgets/brand_mark.dart';
+import 'package:mobile/features/shell/widgets/workspace_nav_bar.dart';
+import 'package:mobile/features/today/widgets/company_hero_card.dart';
+import 'package:mobile/state/core_providers.dart';
 import 'package:mobile/state/session_provider.dart';
 import 'package:mobile/state/settings_provider.dart';
 import 'package:mobile/state/workspace_provider.dart';
@@ -73,6 +83,136 @@ class _FakeApiKeysController extends ApiKeysController {
 
   @override
   Future<List<ApiKeyInfo>> build() async => _initial;
+}
+
+class _FakeChatRepository extends ChatRepository {
+  _FakeChatRepository()
+    : super(
+        ApiClient(
+          httpClient: _NeverHttpClient(),
+          readToken: () => null,
+        ),
+      );
+
+  final List<ChatMessage> stored = [];
+
+  @override
+  Future<List<ChatMessage>> fetchMessages(int companyId) async =>
+      List<ChatMessage>.from(stored);
+
+  @override
+  Future<AiStatus> fetchAiStatus() async =>
+      const AiStatus(configured: true, model: 'gpt-6.2-astra');
+
+  @override
+  Future<ChatSendResult> sendMessage(int companyId, String message) async {
+    final user = ChatMessage(
+      id: 1,
+      companyId: companyId,
+      role: 'user',
+      content: message,
+    );
+    final assistant = ChatMessage(
+      id: 2,
+      companyId: companyId,
+      role: 'assistant',
+      content: 'I created an editable GTM plan draft for Acme Labs.',
+      action: const {'action': 'plan_created'},
+    );
+    stored
+      ..add(user)
+      ..add(assistant);
+    return ChatSendResult(
+      user: user,
+      assistant: assistant,
+      providerConfigured: true,
+    );
+  }
+
+  @override
+  Future<void> clearHistory(int companyId) async {
+    stored.clear();
+  }
+}
+
+class _NeverHttpClient extends Fake implements http.Client {}
+
+class _FakeAuthRepository extends AuthRepository {
+  _FakeAuthRepository()
+    : super(
+        ApiClient(
+          httpClient: _NeverHttpClient(),
+          readToken: () => null,
+        ),
+      );
+
+  String? lastNewPassword;
+
+  @override
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    lastNewPassword = newPassword;
+  }
+}
+
+class _FakeWorkspaceRepository extends WorkspaceRepository {
+  _FakeWorkspaceRepository(List<Company> initial)
+    : companies = List<Company>.from(initial),
+      super(
+        ApiClient(
+          httpClient: _NeverHttpClient(),
+          readToken: () => null,
+        ),
+      );
+
+  final List<Company> companies;
+  int _nextId = 100;
+
+  @override
+  Future<List<Company>> fetchCompanies() async => List<Company>.from(companies);
+
+  @override
+  Future<List<ResearchRun>> fetchResearch(int companyId) async => const [];
+
+  @override
+  Future<List<Workflow>> fetchWorkflows(int companyId) async => const [];
+
+  @override
+  Future<Company> createCompany({
+    required String name,
+    required String websiteUrl,
+  }) async {
+    final created = Company(
+      id: _nextId++,
+      name: name.trim(),
+      websiteUrl: websiteUrl,
+    );
+    companies.insert(0, created);
+    return created;
+  }
+
+  @override
+  Future<Company> updateCompany({
+    required int companyId,
+    required String name,
+    required String websiteUrl,
+  }) async {
+    final idx = companies.indexWhere((c) => c.id == companyId);
+    final updated = Company(
+      id: companyId,
+      name: name.trim(),
+      websiteUrl: websiteUrl,
+    );
+    if (idx != -1) companies[idx] = updated;
+    return updated;
+  }
+
+  @override
+  Future<void> deleteCompany(int companyId) async {
+    companies.removeWhere((c) => c.id == companyId);
+  }
 }
 
 Widget _signedInApp(WorkspaceState workspace) {
@@ -171,7 +311,8 @@ void main() {
     await tester.pumpWidget(_signedInApp(workspace));
     await tester.pumpAndSettle();
 
-    // Today tab shows hero card + Switch badge + animated metric counts
+    // Today tab shows hero card + Switch badge + floating WorkspaceNavBar
+    expect(find.byType(WorkspaceNavBar), findsOneWidget);
     expect(find.text('Today'), findsWidgets);
     expect(find.text('Acme Labs'), findsOneWidget);
     expect(find.text('Switch'), findsOneWidget);
@@ -442,5 +583,278 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Welcome back.'), findsOneWidget);
     expect(find.text('Confirm password'), findsNothing);
+  });
+
+  testWidgets(
+    'Today screen shows AI Chat floating button and opens CopilotChatScreen',
+    (tester) async {
+      const company = Company(
+        id: 1,
+        name: 'Acme Labs',
+        websiteUrl: 'https://acme.com',
+      );
+      final workspace = const WorkspaceState(
+        companies: [company],
+        selectedCompany: company,
+        research: [],
+        workflows: [],
+      );
+      final chatRepo = _FakeChatRepository();
+      const account = Account(
+        token: 'test-token',
+        user: UserProfile(
+          id: 1,
+          email: 'founder@acme.com',
+          fullName: 'Priya Nair',
+        ),
+        organization: OrganizationInfo(id: 1, name: 'Acme Labs'),
+        role: 'owner',
+        subscription: SubscriptionInfo(planCode: 'free', status: 'active'),
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            splashDurationProvider.overrideWithValue(Duration.zero),
+            sessionProvider.overrideWith(() => _FakeSessionController(account)),
+            workspaceProvider.overrideWith(
+              () => _FakeWorkspaceController(workspace),
+            ),
+            apiKeysProvider.overrideWith(() => _FakeApiKeysController(const [])),
+            chatRepositoryProvider.overrideWithValue(chatRepo),
+          ],
+          child: const ClopsGtmApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Floating AI Chat button is visible on Today tab only
+      expect(find.text('AI Chat'), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.insights_rounded));
+      await tester.pumpAndSettle();
+      expect(find.text('AI Chat'), findsNothing);
+
+      await tester.tap(find.byIcon(Icons.grid_view_rounded));
+      await tester.pumpAndSettle();
+      expect(find.text('AI Chat'), findsOneWidget);
+
+      // Open GTM Copilot chat screen
+      await tester.tap(find.text('AI Chat'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('GTM Copilot'), findsOneWidget);
+      expect(find.text('Acme Labs · AI connected'), findsOneWidget);
+      expect(find.text('What are you working through?'), findsOneWidget);
+
+      // Tap a suggestion and send it
+      await tester.tap(find.text('Draft a launch plan for our product'));
+      await tester.pump();
+      await tester.tap(find.byTooltip('Send message'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Draft a launch plan for our product'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('I created an editable GTM plan draft for Acme Labs.'),
+        findsOneWidget,
+      );
+      expect(find.text('Plan draft saved'), findsOneWidget);
+
+      // Clear chat history
+      await tester.tap(find.byTooltip('Clear chat'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Clear'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('What are you working through?'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Settings opens Change Password, Help Center, and Company Workspaces CRUD',
+    (tester) async {
+      final authRepo = _FakeAuthRepository();
+      final workspaceRepo = _FakeWorkspaceRepository(const [
+        Company(id: 1, name: 'Acme Labs', websiteUrl: 'https://acme.com'),
+      ]);
+      const account = Account(
+        token: 'test-token',
+        user: UserProfile(
+          id: 1,
+          email: 'founder@acme.com',
+          fullName: 'Priya Nair',
+        ),
+        organization: OrganizationInfo(id: 1, name: 'Acme Labs'),
+        role: 'owner',
+        subscription: SubscriptionInfo(planCode: 'free', status: 'active'),
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            splashDurationProvider.overrideWithValue(Duration.zero),
+            sessionProvider.overrideWith(() => _FakeSessionController(account)),
+            authRepositoryProvider.overrideWithValue(authRepo),
+            workspaceRepositoryProvider.overrideWithValue(workspaceRepo),
+            apiKeysProvider.overrideWith(() => _FakeApiKeysController(const [])),
+          ],
+          child: const ClopsGtmApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Open Settings tab
+      await tester.tap(find.byIcon(Icons.tune_rounded));
+      await tester.pumpAndSettle();
+
+      // Scroll past the floating dock and open Change password screen
+      await tester.scrollUntilVisible(
+        find.text('Sign out'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Change password'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Update your password'), findsOneWidget);
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Current password'),
+        'current-pass-1',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'New password'),
+        'updated-pass-123',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Confirm new password'),
+        'mismatch-pass',
+      );
+      await tester.ensureVisible(find.text('Update password'));
+      await tester.tap(find.text('Update password'));
+      await tester.pumpAndSettle();
+      expect(find.text('Passwords do not match'), findsOneWidget);
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Confirm new password'),
+        'updated-pass-123',
+      );
+      await tester.tap(find.text('Update password'));
+      await tester.pumpAndSettle();
+      expect(authRepo.lastNewPassword, 'updated-pass-123');
+      expect(find.text('Security & support'), findsOneWidget);
+
+      // Open Help center and search guides
+      await tester.scrollUntilVisible(
+        find.text('Sign out'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Help center'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Learn the workspace'), findsOneWidget);
+      expect(find.text('Get your first GTM result'), findsOneWidget);
+
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Search help and docs'),
+        'outbound webhooks',
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Connect outbound webhooks'), findsOneWidget);
+      expect(find.text('Get your first GTM result'), findsNothing);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      // Open Company workspaces and Add -> Edit -> Delete a company
+      await tester.scrollUntilVisible(
+        find.text('Account & workspace'),
+        -250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(find.text('Company workspaces'));
+      await tester.tap(find.text('Company workspaces'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Acme Labs'), findsOneWidget);
+
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Company name'),
+        'Delta Co',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Company website'),
+        'delta.io',
+      );
+      await tester.tap(find.text('Create'));
+      await tester.pumpAndSettle();
+      expect(find.text('Delta Co'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Edit company').first);
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Company name'),
+        'Delta Labs',
+      );
+      await tester.tap(find.text('Save changes'));
+      await tester.pumpAndSettle();
+      expect(find.text('Delta Labs'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Delete company').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+      expect(find.text('Delta Labs'), findsNothing);
+    },
+  );
+
+  testWidgets('CompanyHeroCard website pill launches external URL independently', (
+    tester,
+  ) async {
+    var switchTapped = false;
+    Uri? launchedUri;
+    const company = Company(
+      id: 1,
+      name: 'Acme Labs',
+      websiteUrl: 'acme.com',
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => CompanyHeroCard(
+              company: company,
+              canSwitchCompany: true,
+              onSwitchTap: () => switchTapped = true,
+              onWebsiteTap: () => openExternalWebsite(
+                context,
+                company.websiteUrl,
+                launcher: (uri) async {
+                  launchedUri = uri;
+                  return true;
+                },
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('acme.com'));
+    await tester.pumpAndSettle();
+
+    expect(launchedUri, Uri.parse('https://acme.com'));
+    expect(switchTapped, false);
+
+    await tester.tap(find.text('Switch'));
+    await tester.pumpAndSettle();
+    expect(switchTapped, true);
   });
 }

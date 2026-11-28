@@ -12,16 +12,18 @@ class SettingRow extends StatelessWidget {
     required this.label,
     required this.value,
     this.grouped = false,
+    this.onTap,
   });
 
   final IconData icon;
   final String label;
   final String value;
   final bool grouped;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final row = Padding(
+    final content = Padding(
       padding: EdgeInsets.symmetric(
         horizontal: AppSpacing.lg,
         vertical: grouped ? 12 : 14,
@@ -54,16 +56,28 @@ class SettingRow extends StatelessWidget {
               style: AppTextStyles.tileTitle.copyWith(fontSize: 14),
             ),
           ),
+          if (onTap != null) ...[
+            const SizedBox(width: 6),
+            const Icon(
+              Icons.chevron_right_rounded,
+              size: 18,
+              color: AppColors.muted,
+            ),
+          ],
         ],
       ),
     );
 
-    if (grouped) return row;
+    if (grouped) {
+      if (onTap == null) return content;
+      return InkWell(onTap: onTap, child: content);
+    }
     return AppSurfaceCard(
       margin: const EdgeInsets.only(bottom: 10),
       padding: EdgeInsets.zero,
       borderRadius: AppRadius.row,
-      child: row,
+      onTap: onTap,
+      child: content,
     );
   }
 }

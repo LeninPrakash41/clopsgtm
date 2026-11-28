@@ -5,6 +5,33 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.4.0] — 2026-11-28 — Floating Nav Dock, GTM Copilot AI Chat, Settings Management & Website Launcher — by @Karthick
+
+**Commit**: *Pending (uncommitted)*. Mobile only (`mobile/`).
+
+Added today's uncommitted mobile capabilities on top of `[0.3.0]`: a floating frosted navigation dock, full backend-connected GTM Copilot AI chat launched from the Today screen, Change Password, searchable Help Center, Add/Edit/Delete Company Workspaces, and clickable external website launching.
+
+### ✨ Navigation & Today Screen
+- **Floating Frosted Navigation Dock** (`mobile/lib/features/shell/workspace_shell.dart`, `mobile/lib/features/shell/widgets/workspace_nav_bar.dart`, `mobile/lib/features/settings/settings_tab.dart`) — replaced the stock `NavigationBar` with `WorkspaceNavBar`, a `66px` translucent capsule dock (`BackdropFilter` blur + dual shadows) with a gliding `AppColors.mintTint` active pill, `AnimatedScale`/`AnimatedDefaultTextStyle` transitions, haptic feedback, and `extendBody: true` scroll-under clearance (`Today`–`Settings`).
+- **Clickable Company Website Launcher** (`mobile/pubspec.yaml`, `mobile/pubspec.lock`, `mobile/lib/core/utils/external_links.dart`, `mobile/lib/features/today/widgets/company_hero_card.dart`, `mobile/lib/features/today/today_tab.dart`, `mobile/android/app/src/main/AndroidManifest.xml`, `mobile/android/gradle.properties`) — added `url_launcher: ^6.3.3` and made the frosted website domain bar on `CompanyHeroCard` launch the company site in the external browser via `openExternalWebsite` (`externalApplication` → `platformDefault` fallback) without triggering the workspace `Switch` picker; configured `http`/`https`/`CustomTabsService` `<queries>` on Android and added `kotlin.incremental=false` to resolve Kotlin 2.4.10 incremental `.tab` daemon cache failures on Windows.
+
+### 🤖 GTM Copilot AI Chat
+- **Today-Only Floating AI Chat Launcher** (`mobile/lib/features/shell/workspace_shell.dart`) — added an animated `_CopilotFab` (`"AI Chat"`) visible only on the Today tab when a company workspace is active.
+- **Copilot Chat UI & Backend Sync** (`mobile/lib/features/chat/copilot_chat_screen.dart`, `mobile/lib/features/chat/widgets/chat_message_bubble.dart`, `mobile/lib/features/chat/widgets/chat_welcome_view.dart`, `mobile/lib/data/models/chat_message.dart`, `mobile/lib/data/repositories/chat_repository.dart`, `mobile/lib/state/chat_provider.dart`, `mobile/lib/state/core_providers.dart`, `mobile/lib/core/network/api_client.dart`, `mobile/lib/core/utils/formatters.dart`) — added `ApiClient.delete`, `Formatters.displayTime`, typed `ChatMessage`/`AiStatus`/`ChatSendResult` models, `ChatRepository`, and `chatProvider` wired to `GET/POST/DELETE /api/companies/{id}/chat` and `GET /api/ai/status`; includes starter suggestions, optimistic sends with error rollback, tool-action `StatusBadge`s, automatic `workspaceProvider` refresh, 1-tap response copy, OpenAI configuration banner with Settings shortcut, and clear-history confirmation.
+
+### ⚙️ Settings, Help Center & Company Workspace CRUD
+- **Change Password Flow** (`mobile/lib/features/settings/change_password_screen.dart`, `mobile/lib/data/repositories/auth_repository.dart`) — added `AuthRepository.changePassword` (`POST /api/auth/change-password`) and `ChangePasswordScreen` with current/new/confirm password visibility toggles, 10-character live check, and mismatch validation.
+- **Searchable Help Center** (`mobile/lib/features/settings/help_center_screen.dart`, `mobile/lib/features/settings/data/help_topics.dart`) — ported all 10 web help & docs guides with live search filtering, expandable numbered steps, and deep-link navigation to `Today`, `Market research`, `Workflows`, or `Settings`.
+- **Add, Edit & Delete Company Workspaces** (`mobile/lib/features/settings/company_workspaces_screen.dart`, `mobile/lib/features/settings/widgets/company_form_dialog.dart`, `mobile/lib/data/repositories/workspace_repository.dart`, `mobile/lib/state/workspace_provider.dart`, `mobile/lib/core/network/api_client.dart`, `mobile/lib/core/utils/formatters.dart`, `mobile/lib/features/today/today_tab.dart`, `mobile/lib/features/shell/workspace_shell.dart`) — added `ApiClient.patch`, `Formatters.normalizeWebsiteUrl`, `createCompany`/`updateCompany`/`deleteCompany` (`POST/PATCH/DELETE /api/companies`), `CompanyWorkspacesScreen`, `CompanyFormDialog`, `Manage`/`Add company` actions in Today's workspace picker, and empty-workspace onboarding button.
+- **Settings Navigation Group** (`mobile/lib/features/settings/settings_tab.dart`, `mobile/lib/features/settings/widgets/setting_row.dart`) — added tappable `SettingRow(onTap: ...)` support, **Company workspaces** row + `Manage` header link, and a **Security & support** group linking to `Change password` and `Help center`.
+
+### ✅ Verified
+- `flutter analyze --no-pub` (in `mobile/`): **0 issues found**.
+- `flutter test --no-pub` (in `mobile/`): **24 of 24 passed** (expanded from 17 with unit & widget tests for `CopilotChatScreen`, `ChatMessage`/`ChatRepository`, `ChangePasswordScreen`, `HelpCenterScreen`, `CompanyWorkspacesScreen` CRUD, `AuthRepository.changePassword`, `WorkspaceRepository` company CRUD, `Formatters.normalizeWebsiteUrl`, and `CompanyHeroCard` external URL launch isolation).
+- `flutter build apk --debug --no-pub --dart-define=API_BASE_URL=http://192.168.29.236:8001` (in `mobile/`): **Succeeded** (`build\app\outputs\flutter-apk\app-debug.apk`).
+
+---
+
 ## [0.3.0] — 2026-11-27 — Mobile UI/UX Polish, Standardized Motion System & Accessibility-Aware Animations — by @Karthick
 
 **Commit**: *Pending (uncommitted)*. Mobile only (`mobile/`).

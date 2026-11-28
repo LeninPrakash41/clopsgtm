@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import '../core/network/api_client.dart';
 import '../core/storage/session_storage.dart';
 import '../data/repositories/auth_repository.dart';
+import '../data/repositories/chat_repository.dart';
 import '../data/repositories/settings_repository.dart';
 import '../data/repositories/workspace_repository.dart';
 import 'session_provider.dart';
@@ -49,4 +50,8 @@ final workspaceRepositoryProvider = Provider<WorkspaceRepository>(
 
 final settingsRepositoryProvider = Provider<SettingsRepository>(
   (ref) => SettingsRepository(ref.watch(apiClientProvider)),
+);
+
+final chatRepositoryProvider = Provider<ChatRepository>(
+  (ref) => ChatRepository(ref.watch(apiClientProvider)),
 );

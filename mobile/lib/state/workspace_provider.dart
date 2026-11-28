@@ -91,6 +91,42 @@ class WorkspaceController extends AsyncNotifier<WorkspaceState> {
     ref.read(selectedCompanyIdProvider.notifier).select(companyId);
   }
 
+  Future<Company> createCompany({
+    required String name,
+    required String websiteUrl,
+  }) async {
+    final created = await ref
+        .read(workspaceRepositoryProvider)
+        .createCompany(name: name, websiteUrl: websiteUrl);
+    ref.read(selectedCompanyIdProvider.notifier).select(created.id);
+    await refresh();
+    return created;
+  }
+
+  Future<Company> updateCompany({
+    required int companyId,
+    required String name,
+    required String websiteUrl,
+  }) async {
+    final updated = await ref
+        .read(workspaceRepositoryProvider)
+        .updateCompany(
+          companyId: companyId,
+          name: name,
+          websiteUrl: websiteUrl,
+        );
+    await refresh();
+    return updated;
+  }
+
+  Future<void> deleteCompany(int companyId) async {
+    await ref.read(workspaceRepositoryProvider).deleteCompany(companyId);
+    if (ref.read(selectedCompanyIdProvider) == companyId) {
+      ref.read(selectedCompanyIdProvider.notifier).select(null);
+    }
+    await refresh();
+  }
+
   Future<ResearchRun?> startResearch() async {
     final company = state.value?.selectedCompany;
     if (company == null) return null;

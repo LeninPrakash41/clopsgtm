@@ -40,6 +40,11 @@ class ApiClient {
   Future<dynamic> post(String path, {Map<String, dynamic>? body}) =>
       request(path, method: 'POST', body: body);
 
+  Future<dynamic> patch(String path, {Map<String, dynamic>? body}) =>
+      request(path, method: 'PATCH', body: body);
+
+  Future<dynamic> delete(String path) => request(path, method: 'DELETE');
+
   Future<dynamic> request(
     String path, {
     String method = 'GET',
