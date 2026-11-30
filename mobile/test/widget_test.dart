@@ -351,7 +351,11 @@ void main() {
     expect(find.text('PN'), findsOneWidget);
     expect(find.byIcon(Icons.notifications_none_rounded), findsOneWidget);
     expect(find.byType(WorkspaceNavBar), findsOneWidget);
-    expect(find.text('Overview'), findsWidgets);
+    expect(find.text('Overview'), findsOneWidget);
+    expect(
+      find.text('Workspace pulse · Readiness & next moves'),
+      findsOneWidget,
+    );
     expect(find.text('Acme Labs'), findsOneWidget);
     expect(find.text('Switch'), findsOneWidget);
 
@@ -366,9 +370,11 @@ void main() {
     // Scroll to recent research and open Market Report screen
     await tester.scrollUntilVisible(
       find.text('Acme Market Analysis'),
-      200,
+      120,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.ensureVisible(find.text('Acme Market Analysis'));
+    await tester.pumpAndSettle();
     expect(find.text('Acme Market Analysis'), findsOneWidget);
     await tester.tap(find.text('Acme Market Analysis'));
     await tester.pumpAndSettle();
@@ -385,7 +391,7 @@ void main() {
     expect(find.byType(WorkspaceAppBar), findsOneWidget);
     expect(find.byType(BrandMark), findsNothing);
     expect(find.text(appBarGreeting), findsOneWidget);
-    expect(find.text('Market research'), findsOneWidget);
+    expect(find.text('Market intelligence & website scans'), findsOneWidget);
     expect(find.text('Analyze my website'), findsOneWidget);
     expect(find.text('Market reports'), findsOneWidget);
 
@@ -395,6 +401,10 @@ void main() {
     expect(find.byType(WorkspaceAppBar), findsOneWidget);
     expect(find.byType(BrandMark), findsNothing);
     expect(find.text(appBarGreeting), findsOneWidget);
+    expect(
+      find.text('Automated playbooks & reviewable outputs'),
+      findsOneWidget,
+    );
     expect(find.text('Your playbooks'), findsOneWidget);
     expect(find.text('Message house builder'), findsOneWidget);
     expect(find.text('Manual'), findsOneWidget);
@@ -1081,7 +1091,8 @@ void main() {
     await bringIntoView(find.text('Market evidence'));
     await tester.tap(find.text('Market evidence'));
     await tester.pumpAndSettle();
-    expect(find.text('Market research'), findsOneWidget);
+    expect(find.text('Market intelligence & website scans'), findsOneWidget);
+    expect(AppTextStyles.sectionHeading.fontSize, 16);
   });
 
   testWidgets('ResearchReportScreen renders categorized markdown sections and sources', (

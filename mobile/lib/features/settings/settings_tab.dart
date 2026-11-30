@@ -22,6 +22,7 @@ import '../shared/widgets/pressable_scale.dart';
 import '../shared/widgets/section_header.dart';
 import '../shared/widgets/status_badge.dart';
 import '../shared/widgets/user_avatar.dart';
+import '../shell/widgets/tab_intro_strip.dart';
 import 'change_password_screen.dart';
 import 'company_workspaces_screen.dart';
 import 'help_center_screen.dart';
@@ -136,22 +137,20 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.fromLTRB(
             AppSpacing.xl,
-            AppSpacing.lg,
+            14,
             AppSpacing.xl,
             108 + MediaQuery.paddingOf(context).bottom,
           ),
           children: [
             const FadeSlideIn(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Account & workspace', style: AppTextStyles.bodyMuted),
-                  SizedBox(height: 5),
-                  Text('Settings', style: AppTextStyles.pageTitle),
-                ],
+              child: TabIntroStrip(
+                icon: Icons.tune_rounded,
+                label: 'Account & workspace',
+                iconTint: AppColors.blueTint,
+                iconColor: AppColors.workflowIcon,
               ),
             ),
-            const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: 12),
             FadeSlideIn(
               delay: AppMotion.staggerFor(2),
               child: AppSurfaceCard(

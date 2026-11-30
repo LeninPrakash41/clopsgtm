@@ -24,6 +24,7 @@ import '../shared/widgets/loading_view.dart';
 import '../shared/widgets/pressable_scale.dart';
 import '../workflows/workflow_report_screen.dart';
 import '../workflows/workflows_tab.dart';
+import 'widgets/tab_intro_strip.dart';
 import 'widgets/workspace_app_bar.dart';
 import 'widgets/workspace_nav_bar.dart';
 
@@ -35,10 +36,26 @@ class WorkspaceShell extends ConsumerStatefulWidget {
 }
 
 class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
-  static const List<String> _titles = [
-    'Overview',
-    'Market research',
-    'Workflows',
+  static const List<({IconData icon, String label, Color tint, Color color})>
+  _tabIntros = [
+    (
+      icon: Icons.radar_rounded,
+      label: 'Workspace pulse · Readiness & next moves',
+      tint: AppColors.mintTint,
+      color: AppColors.green,
+    ),
+    (
+      icon: Icons.public_rounded,
+      label: 'Market intelligence & website scans',
+      tint: AppColors.mintTint,
+      color: AppColors.green,
+    ),
+    (
+      icon: Icons.bolt_rounded,
+      label: 'Automated playbooks & reviewable outputs',
+      tint: AppColors.workflowTint,
+      color: AppColors.workflowIcon,
+    ),
   ];
   static const List<WorkspaceNavDestination> _destinations = [
     WorkspaceNavDestination(icon: Icons.grid_view_rounded, label: 'Overview'),
@@ -122,34 +139,34 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
             : () => ref.read(navigationTabProvider.notifier).select(3),
         onNotificationTap: () =>
             showAppSnackBar(context, 'No new notifications yet.'),
-        trailing: tab == 1
-            ? IconButton.filledTonal(
-                tooltip: 'Analyze website',
-                style: IconButton.styleFrom(
-                  backgroundColor: Colors.white.withValues(alpha: 0.14),
-                  foregroundColor: AppColors.heroMint,
-                  side: BorderSide(
-                    color: Colors.white.withValues(alpha: 0.18),
-                  ),
-                ),
-                onPressed: workspaceAsync.isLoading || _researchBusy
-                    ? null
-                    : _startResearch,
-                icon: _researchBusy
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: AppColors.heroMint,
-                        ),
-                      )
-                    : const Icon(
-                        Icons.add_rounded,
-                        color: AppColors.heroMint,
-                      ),
-              )
-            : null,
+        // trailing: tab == 1
+        //     ? IconButton.filledTonal(
+        //         tooltip: 'Analyze website',
+        //         style: IconButton.styleFrom(
+        //           backgroundColor: Colors.white.withValues(alpha: 0.14),
+        //           foregroundColor: AppColors.heroMint,
+        //           side: BorderSide(
+        //             color: Colors.white.withValues(alpha: 0.18),
+        //           ),
+        //         ),
+        //         onPressed: workspaceAsync.isLoading || _researchBusy
+        //             ? null
+        //             : _startResearch,
+        //         icon: _researchBusy
+        //             ? const SizedBox(
+        //                 width: 18,
+        //                 height: 18,
+        //                 child: CircularProgressIndicator(
+        //                   strokeWidth: 2,
+        //                   color: AppColors.heroMint,
+        //                 ),
+        //               )
+        //             : const Icon(
+        //                 Icons.add_rounded,
+        //                 color: AppColors.heroMint,
+        //               ),
+        //       )
+        //     : null,
       ),
       body: FadeThroughSwitcher(
         alignment: Alignment.topCenter,
@@ -200,11 +217,16 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(
                   AppSpacing.xl,
-                  AppSpacing.lg,
-                  AppSpacing.xl,
                   14,
+                  AppSpacing.xl,
+                  12,
                 ),
-                child: Text(_titles[tab], style: AppTextStyles.pageTitle),
+                child: TabIntroStrip(
+                  icon: _tabIntros[tab].icon,
+                  label: _tabIntros[tab].label,
+                  iconTint: _tabIntros[tab].tint,
+                  iconColor: _tabIntros[tab].color,
+                ),
               ),
             ),
             ...workspaceAsync.when(
