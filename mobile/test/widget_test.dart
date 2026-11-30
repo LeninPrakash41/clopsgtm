@@ -24,7 +24,9 @@ import 'package:mobile/core/utils/formatters.dart';
 import 'package:mobile/features/shared/widgets/brand_mark.dart';
 import 'package:mobile/features/shell/widgets/workspace_app_bar.dart';
 import 'package:mobile/features/shell/widgets/workspace_nav_bar.dart';
+import 'package:mobile/features/chat/widgets/chat_message_bubble.dart';
 import 'package:mobile/features/overview/widgets/company_hero_card.dart';
+import 'package:mobile/features/research/research_report_screen.dart';
 import 'package:mobile/state/core_providers.dart';
 import 'package:mobile/state/session_provider.dart';
 import 'package:mobile/state/settings_provider.dart';
@@ -1015,11 +1017,22 @@ void main() {
     await tester.pumpWidget(_signedInApp(workspace));
     await tester.pumpAndSettle();
 
-    await tester.scrollUntilVisible(
-      find.text('Progress over time'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
+    Future<void> bringIntoView(Finder target) async {
+      await tester.scrollUntilVisible(
+        target,
+        140,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      final dy = tester.getCenter(target).dy;
+      if (dy < 110 || dy > 440) {
+        await tester.drag(find.byType(Scrollable).first, Offset(0, 180 - dy));
+        await tester.pumpAndSettle();
+      }
+    }
+
+    await bringIntoView(find.text('Analytics'));
+
     expect(find.text('Analytics'), findsOneWidget);
     expect(find.text('Founder view'), findsOneWidget);
     expect(find.text('Sales view'), findsOneWidget);
@@ -1027,39 +1040,157 @@ void main() {
     // 1 plan*12 + 1 competitor*8 + 1 completed research*12 = 32%
     expect(find.text('32%'), findsOneWidget);
     expect(find.text('Competitor signals'), findsOneWidget);
-    expect(find.text('Progress over time'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('7d'));
-    await tester.pumpAndSettle();
+    await bringIntoView(find.text('7d'));
     await tester.tap(find.text('7d'));
     await tester.pumpAndSettle();
     expect(find.text('LAST 7 DAYS'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Sales view'));
-    await tester.pumpAndSettle();
+    await bringIntoView(find.text('Sales view'));
     await tester.tap(find.text('Sales view'));
     await tester.pumpAndSettle();
     expect(find.text('Sales performance'), findsOneWidget);
+    await bringIntoView(find.text('From prospect to sent'));
     expect(find.text('From prospect to sent'), findsOneWidget);
+    await bringIntoView(find.text('Alex Morgan'));
     expect(find.text('Alex Morgan'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Founder view'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Founder view'));
-    await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.text('What’s in place'),
-      150,
+      find.text('Founder view'),
+      -200,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.pumpAndSettle();
+    final founderDy = tester.getCenter(find.text('Founder view')).dy;
+    if (founderDy < 110 || founderDy > 440) {
+      await tester.drag(
+        find.byType(Scrollable).first,
+        Offset(0, 180 - founderDy),
+      );
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.text('Founder view'));
+    await tester.pumpAndSettle();
+    await bringIntoView(find.text('Progress over time'));
+    expect(find.text('Progress over time'), findsOneWidget);
+    await bringIntoView(find.text('What’s in place'));
     expect(find.text('What’s in place'), findsOneWidget);
     expect(find.text('GTM strategy'), findsOneWidget);
     expect(find.text('Competitive coverage'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Market evidence'));
-    await tester.pumpAndSettle();
+    await bringIntoView(find.text('Market evidence'));
     await tester.tap(find.text('Market evidence'));
     await tester.pumpAndSettle();
     expect(find.text('Market research'), findsOneWidget);
   });
+
+  testWidgets('ResearchReportScreen renders categorized markdown sections and sources', (
+    tester,
+  ) async {
+    const item = ResearchRun(
+      id: 42,
+      companyId: 1,
+      status: 'completed',
+      sourceUrl: 'https://acme.com',
+      createdAt: '2026-11-30T09:00:00Z',
+      findings: {
+        'title': 'Acme Web Research',
+        'analysis': '''
+## Company and offer
+* **Core product:** AI workspace for growth teams.
+
+## Ideal customer profile
+- Seed and Series A B2B founders
+
+## Competitors and market signals
+| Rival | Focus |
+| --- | --- |
+| Beta | Outbound |
+''',
+        'sources': [
+          {'title': 'Acme Home', 'url': 'https://acme.com'},
+        ],
+      },
+    );
+
+    await tester.pumpWidget(
+      const MaterialApp(home: ResearchReportScreen(item: item)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('RESEARCH BRIEF'), findsOneWidget);
+    expect(find.text('3 categories · sourced analysis'), findsOneWidget);
+    expect(find.textContaining('SECTION'), findsNothing);
+    expect(find.text('Company & offer'), findsOneWidget);
+    expect(find.text('Ideal customer profile'), findsOneWidget);
+    // Raw markdown symbols must not leak in section headings
+    expect(find.textContaining('##'), findsNothing);
+
+    await tester.scrollUntilVisible(
+      find.text('Research sources'),
+      180,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Research sources'), findsOneWidget);
+    expect(find.text('Acme Home'), findsOneWidget);
+  });
+
+  testWidgets(
+    'ChatMessageBubble renders structured sections, clean markdown, and task details',
+    (tester) async {
+      const message = ChatMessage(
+        id: 99,
+        companyId: 1,
+        role: 'assistant',
+        content: '''
+Here is your GTM draft overview.
+
+### Target audience
+- **Primary buyer:** Seed SaaS founders
+- Secondary: RevOps leads
+
+### Next steps
+1. Finalize messaging
+''',
+        action: {
+          'actions': [
+            {
+              'name': 'create_gtm_plan',
+              'result': {
+                'action': 'plan_created',
+                'plan_id': 3,
+                'title': 'Acme Q2 Launch Plan',
+                'status': 'draft',
+              },
+            },
+          ],
+          'provider_error_fallback': true,
+        },
+        createdAt: '2026-11-30T10:15:00Z',
+      );
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              padding: EdgeInsets.all(16),
+              child: ChatMessageBubble(message: message),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('GTM Copilot'), findsOneWidget);
+      expect(find.text('Workspace guidance'), findsOneWidget);
+      expect(find.text('Here is your GTM draft overview.'), findsOneWidget);
+      expect(find.text('Target audience'), findsOneWidget);
+      expect(find.text('Next steps'), findsOneWidget);
+      expect(find.text('Plan draft saved'), findsOneWidget);
+      expect(find.text('Acme Q2 Launch Plan'), findsOneWidget);
+      // Raw markdown syntax must not appear in rendered content
+      expect(find.textContaining('###'), findsNothing);
+      expect(find.textContaining('**'), findsNothing);
+    },
+  );
 }

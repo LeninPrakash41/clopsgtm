@@ -1,3 +1,10 @@
+class ReportSourceLink {
+  const ReportSourceLink({required this.title, required this.url});
+
+  final String title;
+  final String url;
+}
+
 class ResearchRun {
   const ResearchRun({
     required this.id,
@@ -24,6 +31,47 @@ class ResearchRun {
       }
     }
     return 'Market research report';
+  }
+
+  /// Primary markdown report content matching Web (`findings.analysis || findings.summary`).
+  String? get primaryAnalysisText {
+    final map = findings;
+    if (map == null) return null;
+    final analysis = map['analysis']?.toString().trim() ?? '';
+    if (analysis.isNotEmpty) return analysis;
+    final summary = map['summary']?.toString().trim() ?? '';
+    if (summary.isNotEmpty) return summary;
+    return null;
+  }
+
+  bool get isPmfReport =>
+      findings?['report_type']?.toString() == 'product_market_fit' &&
+      findings?['structured_report'] is Map;
+
+  Map<String, dynamic>? get pmfStructuredReport {
+    final raw = findings?['structured_report'];
+    if (raw is Map) return Map<String, dynamic>.from(raw);
+    return null;
+  }
+
+  List<ReportSourceLink> get parsedSources {
+    final raw = findings?['sources'];
+    if (raw is! List) return const [];
+    final links = <ReportSourceLink>[];
+    for (final entry in raw) {
+      if (entry is Map) {
+        final url = entry['url']?.toString().trim() ?? '';
+        if (url.isEmpty) continue;
+        final title = entry['title']?.toString().trim() ?? '';
+        links.add(
+          ReportSourceLink(title: title.isEmpty ? url : title, url: url),
+        );
+      } else if (entry is String && entry.trim().isNotEmpty) {
+        final url = entry.trim();
+        links.add(ReportSourceLink(title: url, url: url));
+      }
+    }
+    return links;
   }
 
   List<MapEntry<String, dynamic>> get sectionEntries {

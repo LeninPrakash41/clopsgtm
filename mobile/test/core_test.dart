@@ -15,7 +15,9 @@ import 'package:mobile/data/models/workflow.dart';
 import 'package:mobile/data/repositories/auth_repository.dart';
 import 'package:mobile/data/repositories/chat_repository.dart';
 import 'package:mobile/data/repositories/workspace_repository.dart';
+import 'package:mobile/features/chat/models/chat_response_sections.dart';
 import 'package:mobile/features/overview/models/workspace_analytics.dart';
+import 'package:mobile/features/research/models/report_sections.dart';
 import 'package:mobile/state/workspace_provider.dart';
 
 void main() {
@@ -483,6 +485,102 @@ void main() {
       expect(month.recentResearchCount, 2);
       expect(month.recentLeadsCount, 2);
       expect(month.totalEventsInPeriod, 7);
+    });
+  });
+
+  group('ReportSectionParser', () {
+    test('splits markdown headings and maps web category titles & tones', () {
+      const sample = '''
+## 1. Company and offer
+* **Product:** Clops GTM
+
+**Ideal customer profile:**
+- Founders at seed SaaS startups
+
+### Risks and assumptions
+> Early pipeline assumes inbound traffic.
+''';
+      final sections = ReportSectionParser.parse(sample);
+      expect(sections.length, 3);
+      expect(sections[0].category.title, 'Company & offer');
+      expect(sections[0].category.tone, ReportCategoryTone.mint);
+      expect(sections[1].category.title, 'Ideal customer profile');
+      expect(sections[1].category.tone, ReportCategoryTone.blue);
+      expect(sections[2].category.title, 'Risks & assumptions');
+      expect(sections[2].category.tone, ReportCategoryTone.amber);
+    });
+  });
+
+  group('ChatResponseParser & ChatActionDetail', () {
+    test('splits multi-section markdown responses with optional lead', () {
+      const sample = '''
+Here is a quick positioning brief for **Acme Labs**.
+
+### Target audience
+- VP Marketing at Series A B2B SaaS
+- Growth leads looking for faster GTM loops
+
+### Next steps
+1. Run competitor scan
+2. Draft Q2 launch plan
+''';
+      final parsed = ChatResponseParser.parse(sample);
+      expect(parsed.hasStructuredSections, isTrue);
+      expect(parsed.leadMarkdown, 'Here is a quick positioning brief for **Acme Labs**.');
+      expect(parsed.sections.length, 2);
+      expect(parsed.sections[0].title, 'Target audience');
+      expect(parsed.sections[1].title, 'Next steps');
+    });
+
+    test('reformats legacy single-line fallback answers into structured sections', () {
+      const legacy =
+          "I’m connected to the Acme Labs workspace (https://acme.com). "
+          "Enabled agents: Market Scout. "
+          "Saved context: ICP: Seed SaaS teams. "
+          "Workflows: Launch Brief. "
+          "Add an OpenAI API key to enable open-ended AI answers; I can create a starter GTM draft when you ask directly.";
+      final parsed = ChatResponseParser.parse(legacy);
+      expect(parsed.hasStructuredSections, isTrue);
+      expect(parsed.sections.map((s) => s.title), [
+        'Workspace snapshot',
+        'Next step',
+      ]);
+    });
+
+    test('extracts structured action details with artifact titles and errors', () {
+      const msg = ChatMessage(
+        id: 42,
+        companyId: 1,
+        role: 'assistant',
+        content: 'Created plan draft.',
+        action: {
+          'actions': [
+            {
+              'name': 'create_gtm_plan',
+              'result': {
+                'action': 'plan_created',
+                'plan_id': 7,
+                'title': 'Acme Q2 Launch Plan',
+                'status': 'draft',
+              },
+            },
+            {
+              'name': 'run_market_research',
+              'result': {
+                'action': 'research_failed',
+                'error': 'Website timed out.',
+              },
+            },
+          ],
+        },
+      );
+      expect(msg.actionDetails.length, 2);
+      expect(msg.actionDetails[0].badgeLabel, 'Plan draft saved');
+      expect(msg.actionDetails[0].detailText, 'Acme Q2 Launch Plan');
+      expect(msg.actionDetails[0].isWarning, isFalse);
+      expect(msg.actionDetails[1].badgeLabel, 'Research needs attention');
+      expect(msg.actionDetails[1].detailText, 'Website timed out.');
+      expect(msg.actionDetails[1].isWarning, isTrue);
     });
   });
 }

@@ -5,6 +5,31 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.5.0] — 2026-11-30 — Web-Parity Overview Analytics, Categorized Research Reports & Structured GTM Copilot Chat — by @Karthick
+
+**Commit**: *Pending (uncommitted)*. Mobile (`mobile/`), Backend (`backend/`), Web (`app/`), and local environment config (`.env`).
+
+Aligned mobile analytics and research reports 1:1 with the web workspace, upgraded GTM Copilot chat responses with structured section cards and formatted Markdown across mobile, backend, and web, and stabilized the local Docker stack while preserving existing Postgres data.
+
+### 📊 Overview Analytics & Research Reports (Mobile)
+- **Web-Parity Overview Analytics (`OverviewAnalyticsSection`)** (`mobile/lib/data/models/analytics_records.dart`, `mobile/lib/features/overview/models/workspace_analytics.dart`, `mobile/lib/features/overview/widgets/overview_analytics_section.dart`, `mobile/lib/features/overview/overview_tab.dart`, `mobile/lib/data/repositories/workspace_repository.dart`, `mobile/lib/state/workspace_provider.dart`) — aligned Overview Analytics 1:1 with Web `AnalyticsView` powered by live company endpoints (`plans`, `competitors`, `signals`, `gtm-artifacts`, `leads`, `executions/approvals`, `research`, `workflows`, and `workflows/{id}/runs`); includes **Founder view** / **Sales view** lens switching, `7d` / `30d` / `90d` period filtering, exact Web **GTM readiness** formula (`min(100, plans*12 + competitors*8 + completedResearch*12)`), Founder KPIs (`GTM readiness`, `Research reports`, `Competitor signals`, `Automation success`), 4-series 8-bucket **Progress over time** chart (`Leads`, `Research`, `Signals`, `Workflows`), 5 **Launch foundations** (`Market evidence`, `GTM strategy`, `Competitive coverage`, `Sales-ready contacts`, `Execution system`), **Sales snapshot**, and full **Sales view** (`Contacts sourced`, `Verified emails`, `Outreach awaiting review`, `Emails sent`, `Contact journey`, `Outreach queue`, and `Recent contacts`).
+- **Web-Parity Research Report & Markdown Viewer** (`mobile/lib/features/research/models/report_sections.dart`, `mobile/lib/features/research/research_report_screen.dart`, `mobile/lib/features/shared/widgets/markdown_report_body.dart`, `mobile/lib/features/shared/widgets/report_viewer.dart`, `mobile/lib/data/models/research_run.dart`) — ported Web’s `categorizeReport` + `reportCategory` pipeline (`ReportSectionParser`) to parse Markdown headings (`#` / `**Heading**`) into clean section cards with semantic category titles, icons, and tones (`mint`, `blue`, `violet`, `peach`, `amber`) without `SECTION 01+` count labels; built `MarkdownReportBody` rendering formatted bold/italic/code spans, clickable links (`openExternalWebsite`), bullet/numbered lists, blockquotes, horizontal rules, code blocks, and scrollable tables across Research, Workflow, and Chat views; added `RESEARCH BRIEF` copy-all bar, numbered clickable `Research sources` shelf, and structured PMF assessment layout (`_PmfStructuredReportView`).
+
+### 🤖 Structured GTM Copilot AI Chat (Mobile, Backend & Web)
+- **Mobile Chat Layout & Action Outcomes** (`mobile/lib/features/chat/models/chat_response_sections.dart`, `mobile/lib/features/chat/widgets/chat_message_bubble.dart`, `mobile/lib/data/models/chat_message.dart`, `mobile/lib/features/shared/widgets/markdown_report_body.dart`) — added `ChatResponseParser` to split multi-section AI replies into an optional lead summary + semantically styled inner cards (and normalize historical one-line fallback replies), widened assistant cards to `95%` width, rendered formatted Markdown instead of raw plain text, added `ChatActionDetail` (`actionDetails`, `isFallbackResponse`) to display executed plan titles, workflow names, research focus/website, teammate names, and error details, and switched 1-tap copy to `MarkdownReportBody.toPlainText`.
+- **Backend Chat Prompt & Fallback Formatting** (`backend/app/main.py`) — formatted `fallback_chat` responses (`workspace_help`, `openai_key_required`, `plan_created`) and OpenAI `provider_error_fallback` notices into structured Markdown sections and bullet lists, and updated `send_chat_message` instructions so OpenAI replies lead cleanly and organize multi-point recommendations and task outcomes in Markdown.
+- **Web Chat Drawer Markdown & Action Chips** (`app/page.tsx`, `app/globals.css`) — updated `ChatPanel` to render assistant messages via `ReactMarkdown` + `remarkGfm` with `.chat-markdown` styling, and expanded `actionLabel` to cover `research_completed`, `research_failed`, `agent_completed`, and `openai_key_required`.
+
+### 🛠️ Infrastructure & Environment
+- **Local Docker Stack Recovery** (`.env`, `docker-compose.yml`) — restored valid local environment configuration (`POSTGRES_PASSWORD`, `APP_SECRET`, `ENCRYPTION_KEY`) and rebuilt `api` and `web` containers while preserving existing Postgres volume data.
+
+### ✅ Verified
+- `flutter analyze --no-pub` (in `mobile/`): **0 issues found**.
+- `flutter test --no-pub` (in `mobile/`): **35 of 35 passed** (including `ChatResponseParser & ChatActionDetail` unit tests and `ChatMessageBubble` structured rendering widget test on top of the existing suite).
+- `python -m py_compile backend/app/main.py` and `docker compose up -d --build api web`: **compiled and started cleanly** (`next build` + TypeScript check succeeded).
+
+---
+
 ## [0.4.0] — 2026-11-28 — Floating Nav Dock, GTM Copilot AI Chat, Settings Management & Website Launcher — by @Karthick
 
 **Commit**: *Pending (uncommitted)*. Mobile only (`mobile/`).

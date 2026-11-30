@@ -9,6 +9,7 @@ import '../../../core/utils/formatters.dart';
 import 'app_snackbar.dart';
 import 'app_surface_card.dart';
 import 'fade_slide_in.dart';
+import 'markdown_report_body.dart';
 import 'status_badge.dart';
 
 /// Shared header block for Market Report and Workflow Report screens.
@@ -73,7 +74,7 @@ class ReportSectionCard extends StatelessWidget {
     if (raw is List) {
       return raw.map((e) => '• ${_plainText(e)}').join('\n');
     }
-    return raw.toString();
+    return MarkdownReportBody.toPlainText(raw.toString());
   }
 
   @override
@@ -191,6 +192,6 @@ class ReportValueView extends StatelessWidget {
             .toList(),
       );
     }
-    return Text(value.toString(), style: AppTextStyles.body);
+    return MarkdownReportBody(markdown: value.toString());
   }
 }

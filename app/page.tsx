@@ -1015,11 +1015,20 @@ function ChatPanel({ company, messages, input, setInput, busy, aiConfigured, end
   const actionLabel = (action: Record<string, any> | null) => {
     if (!action) return "";
     const rows = Array.isArray(action.actions) ? action.actions.map((item: any) => item.result) : [action];
-    const labels = rows.map((item: any) => item?.action === "research_queued" ? "Research queued" : item?.action === "plan_created" ? "Plan draft saved" : item?.action === "workflow_run_completed" ? "Workflow completed" : "").filter(Boolean);
-    return labels.join(" · ");
+    const map: Record<string, string> = {
+      research_queued: "Research queued",
+      research_completed: "Research completed",
+      research_failed: "Research needs attention",
+      plan_created: "Plan draft saved",
+      agent_completed: "AI teammate finished",
+      workflow_run_completed: "Workflow completed",
+      openai_key_required: "OpenAI key needed",
+    };
+    const labels = rows.map((item: any) => map[item?.action] || "").filter(Boolean);
+    return Array.from(new Set(labels)).join(" · ");
   };
   return <section className="chat-panel" role="dialog" aria-label="GTM AI Chat"><header className="chat-header"><div className="chat-avatar"><Sparkles size={17}/></div><div><strong>GTM Copilot</strong><span>{company.name} workspace · {aiConfigured ? "AI connected" : "Draft actions available"}</span></div><button className="icon-btn" onClick={onClose} aria-label="Close chat"><X size={17}/></button></header>
-    <div className="chat-messages">{messages.length === 0 && <div className="chat-welcome"><div className="chat-welcome-icon"><MessageCircle size={20}/></div><h3>What are you working through?</h3><p>Ask a GTM question, or ask me to draft a plan, run research, or review competitor signals.</p><div className="chat-suggestions">{suggestions.map((suggestion) => <button key={suggestion} onClick={() => setInput(suggestion)}>{suggestion}<ArrowRight size={12}/></button>)}</div></div>}{messages.map((message) => <article className={`chat-message chat-${message.role}`} key={message.id}><div className="chat-bubble">{message.content}</div>{message.action && actionLabel(message.action) && <span className="chat-action-chip"><Check size={11}/>{actionLabel(message.action)}</span>}<time>{new Date(message.created_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</time></article>)}{!aiConfigured && <div className="chat-config-note"><Lightbulb size={13}/><span>Add an OpenAI key under Settings for open-ended answers, website analysis, and generated workflow drafts.</span></div>}{busy && <div className="chat-typing"><i/><i/><i/> Working with your GTM workspace…</div>}<div ref={endRef}/></div>
+    <div className="chat-messages">{messages.length === 0 && <div className="chat-welcome"><div className="chat-welcome-icon"><MessageCircle size={20}/></div><h3>What are you working through?</h3><p>Ask a GTM question, or ask me to draft a plan, run research, or review competitor signals.</p><div className="chat-suggestions">{suggestions.map((suggestion) => <button key={suggestion} onClick={() => setInput(suggestion)}>{suggestion}<ArrowRight size={12}/></button>)}</div></div>}{messages.map((message) => <article className={`chat-message chat-${message.role}`} key={message.id}><div className="chat-bubble">{message.role === "assistant" ? <div className="chat-markdown"><ReactMarkdown remarkPlugins={[remarkGfm]}>{message.content}</ReactMarkdown></div> : message.content}</div>{message.action && actionLabel(message.action) && <span className="chat-action-chip"><Check size={11}/>{actionLabel(message.action)}</span>}<time>{new Date(message.created_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</time></article>)}{!aiConfigured && <div className="chat-config-note"><Lightbulb size={13}/><span>Add an OpenAI key under Settings for open-ended answers, website analysis, and generated workflow drafts.</span></div>}{busy && <div className="chat-typing"><i/><i/><i/> Working with your GTM workspace…</div>}<div ref={endRef}/></div>
     <form className="chat-composer" onSubmit={onSubmit}><textarea value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void onSubmit(); } }} placeholder="Ask about your GTM or request an action…" rows={2}/><div><span>Enter to send · Shift + Enter for a new line</span><button className="chat-send" type="submit" disabled={!input.trim() || busy} aria-label="Send message"><Send size={15}/></button></div></form>
   </section>;
 }

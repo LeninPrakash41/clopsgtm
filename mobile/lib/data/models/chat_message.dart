@@ -1,3 +1,16 @@
+/// Structured summary of an executed Copilot task or workspace fallback note.
+class ChatActionDetail {
+  const ChatActionDetail({
+    required this.badgeLabel,
+    this.detailText,
+    this.isWarning = false,
+  });
+
+  final String badgeLabel;
+  final String? detailText;
+  final bool isWarning;
+}
+
 /// Typed models for the workspace AI GTM Copilot chat feature.
 class ChatMessage {
   const ChatMessage({
@@ -38,7 +51,11 @@ class ChatMessage {
   }
 
   /// Human-readable badges summarizing workspace actions performed by Copilot.
-  List<String> get actionBadges {
+  List<String> get actionBadges =>
+      actionDetails.map((detail) => detail.badgeLabel).toSet().toList();
+
+  /// Structured task outcome rows (label + item title/focus/error) for chat cards.
+  List<ChatActionDetail> get actionDetails {
     const labels = <String, String>{
       'research_queued': 'Research queued',
       'research_completed': 'Research completed',
@@ -48,11 +65,48 @@ class ChatMessage {
       'workflow_run_completed': 'Workflow completed',
       'openai_key_required': 'OpenAI key needed',
     };
-    return _actionEntries
-        .map((entry) => labels[entry['action']?.toString()])
-        .whereType<String>()
-        .toSet()
-        .toList();
+
+    final details = <ChatActionDetail>[];
+    for (final entry in _actionEntries) {
+      final code = entry['action']?.toString();
+      final error = entry['error']?.toString().trim();
+
+      if (code != null && labels.containsKey(code)) {
+        final label = labels[code]!;
+        final subtitle = switch (code) {
+          'plan_created' => _nonEmpty(entry['title']),
+          'workflow_run_completed' => _nonEmpty(entry['workflow']),
+          'agent_completed' => _nonEmpty(entry['agent']),
+          'research_completed' || 'research_queued' =>
+            _nonEmpty(entry['focus']) ?? _nonEmpty(entry['website']),
+          'research_failed' => _nonEmpty(error) ?? _nonEmpty(entry['website']),
+          _ => null,
+        };
+        details.add(
+          ChatActionDetail(
+            badgeLabel: label,
+            detailText: subtitle,
+            isWarning: code == 'research_failed' || code == 'openai_key_required',
+          ),
+        );
+      } else if (error != null && error.isNotEmpty) {
+        details.add(
+          ChatActionDetail(
+            badgeLabel: 'Action needs attention',
+            detailText: error,
+            isWarning: true,
+          ),
+        );
+      }
+    }
+    return details;
+  }
+
+  bool get isFallbackResponse => action?['provider_error_fallback'] == true;
+
+  static String? _nonEmpty(Object? raw) {
+    final value = raw?.toString().trim();
+    return (value == null || value.isEmpty) ? null : value;
   }
 
   /// Whether this assistant message modified workspace data that should be

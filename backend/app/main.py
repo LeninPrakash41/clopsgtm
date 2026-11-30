@@ -1067,16 +1067,38 @@ def fallback_chat(message: str, company: models.Company, db: Session):
     lowered = message.lower()
     agents = db.query(models.Agent).filter_by(company_id=company.id, enabled=True).all()
     if re.search(r"\b(run|start|do|perform|create)\b.*\b(research|market analysis|market scan|website analysis)\b|\b(research|analy[sz]e|investigate)\b.*\b(market|website|company)\b", lowered):
-        return "Connect an OpenAI key in Settings to run market research from chat. Then ask me to analyze your market again.", {"action":"openai_key_required"}
+        return (
+            "### API key needed for live research\n"
+            "- Open **Settings** and connect your AI key to run market research from chat.\n"
+            "- Once connected, ask again to analyze your market or website.",
+            {"action": "openai_key_required"},
+        )
     if re.search(r"\b(create|build|draft|make|generate|write)\b.*\b(plan|launch|go.to.market|gtm|positioning)\b", lowered):
-        result = execute_chat_tool("create_gtm_plan", {"title": f"{company.name} GTM draft", "positioning": "Clarify the differentiated value proposition.", "audience": "Define the ideal customer profile and buying context.", "channels": "Prioritize customer discovery and the channels your team can support.", "launch_goal": "Set a measurable customer, adoption, or pipeline goal.", "notes": f"Requested in AI Chat: {message}. Review these starting assumptions before using the plan."}, company, db)
-        return "I created an editable GTM plan draft. You can review and refine it under GTM strategy.", result
+        draft_title = f"{company.name} GTM draft"
+        result = execute_chat_tool("create_gtm_plan", {"title": draft_title, "positioning": "Clarify the differentiated value proposition.", "audience": "Define the ideal customer profile and buying context.", "channels": "Prioritize customer discovery and the channels your team can support.", "launch_goal": "Set a measurable customer, adoption, or pipeline goal.", "notes": f"Requested in AI Chat: {message}. Review these starting assumptions before using the plan."}, company, db)
+        return (
+            f"I created an editable GTM plan draft for **{company.name}**.\n\n"
+            "### Draft summary\n"
+            f"- **Plan:** {draft_title}\n"
+            "- **Status:** Draft saved to GTM strategy\n\n"
+            "### Next step\n"
+            "- Review the positioning, audience, channels, and launch goal in GTM strategy before publishing.",
+            result,
+        )
     entries = db.query(models.KnowledgeEntry).filter_by(company_id=company.id).all()
     workflows = db.query(models.GTMWorkflow).filter_by(company_id=company.id, enabled=True).all()
     agent_names = ", ".join(agent.name for agent in agents) or "No enabled agents"
-    context = "; ".join(f"{entry.title}: {entry.content[:180]}" for entry in entries[:4]) or "The playbook is empty."
-    workflow_names = ", ".join(workflow.name for workflow in workflows[:4]) or "No workflows saved yet."
-    answer = f"I’m connected to the {company.name} workspace ({company.website_url}). Enabled agents: {agent_names}. Saved context: {context} Workflows: {workflow_names}. Add an OpenAI API key to enable open-ended AI answers; I can create a starter GTM draft when you ask directly."
+    context_items = "\n".join(f"  - **{entry.title}:** {entry.content[:180]}" for entry in entries[:4]) or "  - Playbook is empty"
+    workflow_names = ", ".join(workflow.name for workflow in workflows[:4]) or "No workflows saved yet"
+    answer = (
+        f"Connected to **{company.name}** ({company.website_url}).\n\n"
+        "### Workspace snapshot\n"
+        f"- **Enabled agents:** {agent_names}\n"
+        f"- **Workflows:** {workflow_names}\n"
+        f"- **Saved context:**\n{context_items}\n\n"
+        "### Next step\n"
+        "> Add an OpenAI API key in Settings for open-ended AI answers, or ask me directly to create a starter GTM plan draft."
+    )
     return answer, {"action": "workspace_help", "provider_configured": False}
 
 
@@ -1143,7 +1165,7 @@ def send_chat_message(company_id: int, payload: schemas.ChatRequest, db: Session
             }
             instructions = ("You are the GTM copilot inside this company's workspace. Answer questions using the supplied workspace context; distinguish known facts from assumptions and say when evidence is missing. "
                 "When the user explicitly asks you to perform a task, use the relevant function tool to create a saved internal draft, queue a research record, run an enabled workflow, or review saved competitor signals. Do not ask for confirmation before these internal draft actions because the user has asked you to act. Never send or publish external messages, purchase anything, or claim that queued research has been crawled. "
-                "Keep responses direct and explain what you created. Workspace context: " + json.dumps(context, ensure_ascii=False))
+                "Structure every reply cleanly in Markdown for mobile and web readability: start with a concise 1-2 sentence direct answer or task confirmation, use clear ### section headings with short bullet or numbered lists when covering multiple points or recommendations, and end task executions with a brief Next steps section explaining what was saved. Workspace context: " + json.dumps(context, ensure_ascii=False))
             history = db.query(models.ChatMessage).filter_by(company_id=company.id).order_by(models.ChatMessage.id.desc()).limit(21).all()
             history.reverse()
             input_items = [{"role": item.role, "content": item.content} for item in history]
@@ -1168,7 +1190,7 @@ def send_chat_message(company_id: int, payload: schemas.ChatRequest, db: Session
             action = {"actions": action_results, "provider": "openai", "model": settings.openai_model} if action_results else {"provider": "openai", "model": settings.openai_model}
         except Exception:
             answer, action = fallback_chat(message, company, db)
-            answer = "OpenAI is configured, but the request failed. Check the key, model access, and billing. I’m showing workspace-only fallback guidance.\n\n" + answer
+            answer = "> OpenAI is configured, but the request failed. Check the key, model access, and billing. Showing workspace-only fallback guidance.\n\n" + answer
             action["provider_error_fallback"] = True
     assistant_message = save(db, models.ChatMessage(company_id=company.id, role="assistant", content=answer, action=action))
     return {"user": schemas.ChatMessageRead.model_validate(user_message), "assistant": schemas.ChatMessageRead.model_validate(assistant_message), "provider_configured": bool(organization_api_key)}
