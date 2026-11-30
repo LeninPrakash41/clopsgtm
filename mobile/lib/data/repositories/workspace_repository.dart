@@ -1,5 +1,6 @@
 import '../../core/network/api_client.dart';
 import '../../core/utils/formatters.dart';
+import '../models/analytics_records.dart';
 import '../models/company.dart';
 import '../models/research_run.dart';
 import '../models/workflow.dart';
@@ -71,6 +72,73 @@ class WorkspaceRepository {
     final data = await _api.get('/api/companies/$companyId/workflows') as List;
     return data
         .map((e) => Workflow.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList(growable: false);
+  }
+
+  Future<List<WorkflowRun>> fetchWorkflowRuns(int workflowId) async {
+    final data = await _api.get('/api/workflows/$workflowId/runs') as List;
+    return data
+        .map((e) => WorkflowRun.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList(growable: false);
+  }
+
+  Future<List<GtmPlanSummary>> fetchPlans(int companyId) async {
+    final data = await _api.get('/api/companies/$companyId/plans') as List;
+    return data
+        .map(
+          (e) => GtmPlanSummary.fromJson(Map<String, dynamic>.from(e as Map)),
+        )
+        .toList(growable: false);
+  }
+
+  Future<List<CompetitorSummary>> fetchCompetitors(int companyId) async {
+    final data =
+        await _api.get('/api/companies/$companyId/competitors') as List;
+    return data
+        .map(
+          (e) =>
+              CompetitorSummary.fromJson(Map<String, dynamic>.from(e as Map)),
+        )
+        .toList(growable: false);
+  }
+
+  Future<List<MarketSignalSummary>> fetchSignals(int companyId) async {
+    final data = await _api.get('/api/companies/$companyId/signals') as List;
+    return data
+        .map(
+          (e) =>
+              MarketSignalSummary.fromJson(Map<String, dynamic>.from(e as Map)),
+        )
+        .toList(growable: false);
+  }
+
+  Future<List<GtmArtifactSummary>> fetchArtifacts(int companyId) async {
+    final data =
+        await _api.get('/api/companies/$companyId/gtm-artifacts') as List;
+    return data
+        .map(
+          (e) =>
+              GtmArtifactSummary.fromJson(Map<String, dynamic>.from(e as Map)),
+        )
+        .toList(growable: false);
+  }
+
+  Future<List<AnalyticsLead>> fetchLeads(int companyId) async {
+    final data = await _api.get('/api/companies/$companyId/leads') as List;
+    return data
+        .map((e) => AnalyticsLead.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList(growable: false);
+  }
+
+  Future<List<ExecutionApprovalSummary>> fetchApprovals(int companyId) async {
+    final data = await _api.get('/api/executions/approvals') as List;
+    return data
+        .map(
+          (e) => ExecutionApprovalSummary.fromJson(
+            Map<String, dynamic>.from(e as Map),
+          ),
+        )
+        .where((row) => row.companyId == companyId)
         .toList(growable: false);
   }
 

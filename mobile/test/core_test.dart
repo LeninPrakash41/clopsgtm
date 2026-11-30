@@ -7,12 +7,16 @@ import 'package:mobile/core/network/api_client.dart';
 import 'package:mobile/core/network/api_exception.dart';
 import 'package:mobile/core/utils/formatters.dart';
 import 'package:mobile/data/models/account.dart';
+import 'package:mobile/data/models/analytics_records.dart';
 import 'package:mobile/data/models/chat_message.dart';
+import 'package:mobile/data/models/company.dart';
 import 'package:mobile/data/models/research_run.dart';
 import 'package:mobile/data/models/workflow.dart';
 import 'package:mobile/data/repositories/auth_repository.dart';
 import 'package:mobile/data/repositories/chat_repository.dart';
 import 'package:mobile/data/repositories/workspace_repository.dart';
+import 'package:mobile/features/overview/models/workspace_analytics.dart';
+import 'package:mobile/state/workspace_provider.dart';
 
 void main() {
   group('Formatters', () {
@@ -338,6 +342,147 @@ void main() {
         'PATCH /api/companies/9',
         'DELETE /api/companies/9',
       ]);
+    });
+  });
+
+  group('WorkspaceAnalytics', () {
+    test('matches web readiness, 4-series trend, 5 foundations, and sales stats', () {
+      const company = Company(
+        id: 1,
+        name: 'Acme Labs',
+        websiteUrl: 'https://acme.com',
+      );
+      final now = DateTime.utc(2026, 11, 28, 12, 0);
+      final state = WorkspaceState(
+        companies: const [company],
+        selectedCompany: company,
+        research: [
+          ResearchRun(
+            id: 1,
+            companyId: 1,
+            status: 'completed',
+            sourceUrl: 'https://acme.com',
+            createdAt: now.subtract(const Duration(days: 2)).toIso8601String(),
+          ),
+          ResearchRun(
+            id: 2,
+            companyId: 1,
+            status: 'failed',
+            sourceUrl: 'https://acme.com',
+            createdAt: now.subtract(const Duration(days: 20)).toIso8601String(),
+          ),
+        ],
+        workflows: const [
+          Workflow(
+            id: 5,
+            companyId: 1,
+            name: 'Launch plan',
+            description: 'Draft launch',
+            trigger: 'manual',
+            enabled: true,
+          ),
+        ],
+        workflowRuns: [
+          WorkflowRun(
+            id: 11,
+            workflowId: 5,
+            status: 'completed',
+            createdAt: now.subtract(const Duration(days: 1)).toIso8601String(),
+          ),
+          WorkflowRun(
+            id: 12,
+            workflowId: 5,
+            status: 'failed',
+            createdAt: now.subtract(const Duration(days: 3)).toIso8601String(),
+          ),
+        ],
+        plans: const [GtmPlanSummary(id: 1, status: 'active')],
+        competitors: const [CompetitorSummary(id: 1, name: 'Rival')],
+        signals: [
+          MarketSignalSummary(
+            id: 1,
+            observedAt: now.subtract(const Duration(days: 1)).toIso8601String(),
+          ),
+        ],
+        artifacts: const [GtmArtifactSummary(id: 1, status: 'planned')],
+        leads: [
+          AnalyticsLead(
+            id: 1,
+            name: 'Alex Morgan',
+            emailStatus: 'verified',
+            suppressed: false,
+            source: 'apollo',
+            createdAt: now.subtract(const Duration(days: 1)).toIso8601String(),
+          ),
+          AnalyticsLead(
+            id: 2,
+            name: 'Jamie Lee',
+            emailStatus: 'unknown',
+            suppressed: true,
+            source: 'manual',
+            createdAt: now.subtract(const Duration(days: 12)).toIso8601String(),
+          ),
+        ],
+        approvals: [
+          ExecutionApprovalSummary(
+            id: 1,
+            companyId: 1,
+            action: 'email_send',
+            status: 'pending',
+            createdAt: now.subtract(const Duration(days: 1)).toIso8601String(),
+          ),
+          ExecutionApprovalSummary(
+            id: 2,
+            companyId: 1,
+            action: 'email_send',
+            status: 'sent',
+            createdAt: now.subtract(const Duration(days: 2)).toIso8601String(),
+          ),
+        ],
+      );
+
+      final week = WorkspaceAnalytics.compute(
+        workspace: state,
+        periodDays: 7,
+        now: now,
+      );
+      // Web formula: 1 plan*12 + 1 competitor*8 + 1 completed research*12 = 32
+      expect(week.readinessPercent, 32);
+      expect(week.completedResearchCount, 1);
+      expect(week.totalResearchCount, 2);
+      expect(week.recentResearchCount, 1);
+      expect(week.competitorsCount, 1);
+      expect(week.recentSignalsCount, 1);
+      expect(week.recentRunsCount, 2);
+      expect(week.automationSuccessPercent, 50);
+      expect(week.trendBuckets.length, 8);
+      // 1 lead + 1 research + 1 signal + 2 runs in 7d = 5 events
+      expect(week.totalEventsInPeriod, 5);
+      expect(week.foundations.map((f) => f.label).toList(), [
+        'Market evidence',
+        'GTM strategy',
+        'Competitive coverage',
+        'Sales-ready contacts',
+        'Execution system',
+      ]);
+      expect(week.totalLeadsCount, 2);
+      expect(week.verifiedLeadsCount, 1);
+      expect(week.eligibleLeadsCount, 1);
+      expect(week.pendingApprovals.length, 1);
+      expect(week.sentInRangeCount, 1);
+      expect(
+        week.focusItems.any((f) => f.title == '1 outreach approval waiting'),
+        isTrue,
+      );
+
+      final month = WorkspaceAnalytics.compute(
+        workspace: state,
+        periodDays: 30,
+        now: now,
+      );
+      expect(month.recentResearchCount, 2);
+      expect(month.recentLeadsCount, 2);
+      expect(month.totalEventsInPeriod, 7);
     });
   });
 }

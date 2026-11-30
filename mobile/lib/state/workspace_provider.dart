@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/models/analytics_records.dart';
 import '../data/models/company.dart';
 import '../data/models/research_run.dart';
 import '../data/models/workflow.dart';
@@ -12,18 +13,39 @@ class WorkspaceState {
     required this.selectedCompany,
     required this.research,
     required this.workflows,
+    this.workflowRuns = const [],
+    this.plans = const [],
+    this.competitors = const [],
+    this.signals = const [],
+    this.artifacts = const [],
+    this.leads = const [],
+    this.approvals = const [],
   });
 
   const WorkspaceState.empty()
     : companies = const [],
       selectedCompany = null,
       research = const [],
-      workflows = const [];
+      workflows = const [],
+      workflowRuns = const [],
+      plans = const [],
+      competitors = const [],
+      signals = const [],
+      artifacts = const [],
+      leads = const [],
+      approvals = const [];
 
   final List<Company> companies;
   final Company? selectedCompany;
   final List<ResearchRun> research;
   final List<Workflow> workflows;
+  final List<WorkflowRun> workflowRuns;
+  final List<GtmPlanSummary> plans;
+  final List<CompetitorSummary> competitors;
+  final List<MarketSignalSummary> signals;
+  final List<GtmArtifactSummary> artifacts;
+  final List<AnalyticsLead> leads;
+  final List<ExecutionApprovalSummary> approvals;
 
   int get readyWorkflowsCount => workflows.where((w) => w.enabled).length;
 }
@@ -69,16 +91,53 @@ class WorkspaceController extends AsyncNotifier<WorkspaceState> {
             orElse: () => companies.first,
           );
 
-    final results = await Future.wait([
+    final coreResults = await Future.wait([
       repo.fetchResearch(company.id),
       repo.fetchWorkflows(company.id),
+      repo.fetchPlans(company.id).catchError((_) => const <GtmPlanSummary>[]),
+      repo
+          .fetchCompetitors(company.id)
+          .catchError((_) => const <CompetitorSummary>[]),
+      repo
+          .fetchSignals(company.id)
+          .catchError((_) => const <MarketSignalSummary>[]),
+      repo
+          .fetchArtifacts(company.id)
+          .catchError((_) => const <GtmArtifactSummary>[]),
+      repo.fetchLeads(company.id).catchError((_) => const <AnalyticsLead>[]),
+      repo
+          .fetchApprovals(company.id)
+          .catchError((_) => const <ExecutionApprovalSummary>[]),
     ]);
+    final research = coreResults[0] as List<ResearchRun>;
+    final workflows = coreResults[1] as List<Workflow>;
+    final plans = coreResults[2] as List<GtmPlanSummary>;
+    final competitors = coreResults[3] as List<CompetitorSummary>;
+    final signals = coreResults[4] as List<MarketSignalSummary>;
+    final artifacts = coreResults[5] as List<GtmArtifactSummary>;
+    final leads = coreResults[6] as List<AnalyticsLead>;
+    final approvals = coreResults[7] as List<ExecutionApprovalSummary>;
+    final runLists = await Future.wait(
+      workflows.map(
+        (w) => repo
+            .fetchWorkflowRuns(w.id)
+            .catchError((_) => const <WorkflowRun>[]),
+      ),
+    );
+    final workflowRuns = runLists.expand((list) => list).toList(growable: false);
 
     return WorkspaceState(
       companies: companies,
       selectedCompany: company,
-      research: results[0] as List<ResearchRun>,
-      workflows: results[1] as List<Workflow>,
+      research: research,
+      workflows: workflows,
+      workflowRuns: workflowRuns,
+      plans: plans,
+      competitors: competitors,
+      signals: signals,
+      artifacts: artifacts,
+      leads: leads,
+      approvals: approvals,
     );
   }
 

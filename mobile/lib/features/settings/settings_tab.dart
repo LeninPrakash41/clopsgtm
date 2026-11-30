@@ -213,10 +213,10 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                             icon: Icons.business_outlined,
                             label: orgName,
                           ),
-                        _MetaPill(
-                          icon: Icons.stars_outlined,
-                          label: '$planName plan',
-                        ),
+                        // _MetaPill(
+                        //   icon: Icons.stars_outlined,
+                        //   label: '$planName plan',
+                        // ),
                         ...visibleCompanies.map(
                           (item) => _MetaPill(
                             icon: Icons.apartment_rounded,

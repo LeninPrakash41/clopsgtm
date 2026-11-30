@@ -21,9 +21,11 @@ import '../shared/widgets/empty_state_view.dart';
 import '../shared/widgets/fade_slide_in.dart';
 import '../shared/widgets/section_header.dart';
 import '../workflows/widgets/workflow_tile.dart';
+import 'models/workspace_analytics.dart';
 import 'widgets/company_hero_card.dart';
 import 'widgets/metric_card.dart';
 import 'widgets/next_step_card.dart';
+import 'widgets/overview_analytics_section.dart';
 
 class OverviewTab extends ConsumerWidget {
   const OverviewTab({
@@ -367,6 +369,30 @@ class OverviewTab extends ConsumerWidget {
                   ),
                 ),
               ),
+        const SizedBox(height: AppSpacing.xxl),
+        FadeSlideIn(
+          delay: AppMotion.staggerFor(5),
+          child: OverviewAnalyticsSection(
+            workspace: workspace,
+            onNavigateWebView: (view) {
+              switch (view) {
+                case AnalyticsWebView.marketResearch:
+                  tabs.select(1);
+                case AnalyticsWebView.workflows:
+                  tabs.select(2);
+                case AnalyticsWebView.gtmStrategy:
+                case AnalyticsWebView.competitorWatch:
+                case AnalyticsWebView.prospecting:
+                case AnalyticsWebView.approvals:
+                case AnalyticsWebView.gtmExecution:
+                  showAppSnackBar(
+                    context,
+                    'Open ${view.label} in the web app to manage records.',
+                  );
+              }
+            },
+          ),
+        ),
       ]),
     );
   }

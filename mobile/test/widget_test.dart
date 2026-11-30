@@ -11,6 +11,7 @@ import 'package:mobile/core/network/api_client.dart';
 import 'package:mobile/core/theme/app_text_styles.dart';
 import 'package:mobile/core/utils/external_links.dart';
 import 'package:mobile/data/models/account.dart';
+import 'package:mobile/data/models/analytics_records.dart';
 import 'package:mobile/data/models/api_key_info.dart';
 import 'package:mobile/data/models/chat_message.dart';
 import 'package:mobile/data/models/company.dart';
@@ -180,6 +181,31 @@ class _FakeWorkspaceRepository extends WorkspaceRepository {
 
   @override
   Future<List<Workflow>> fetchWorkflows(int companyId) async => const [];
+
+  @override
+  Future<List<WorkflowRun>> fetchWorkflowRuns(int workflowId) async => const [];
+
+  @override
+  Future<List<GtmPlanSummary>> fetchPlans(int companyId) async => const [];
+
+  @override
+  Future<List<CompetitorSummary>> fetchCompetitors(int companyId) async =>
+      const [];
+
+  @override
+  Future<List<MarketSignalSummary>> fetchSignals(int companyId) async =>
+      const [];
+
+  @override
+  Future<List<GtmArtifactSummary>> fetchArtifacts(int companyId) async =>
+      const [];
+
+  @override
+  Future<List<AnalyticsLead>> fetchLeads(int companyId) async => const [];
+
+  @override
+  Future<List<ExecutionApprovalSummary>> fetchApprovals(int companyId) async =>
+      const [];
 
   @override
   Future<Company> createCompany({
@@ -924,5 +950,116 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Welcome back.'), findsOneWidget);
+  });
+
+  testWidgets('Overview shows Analytics section below Workflows with Founder and Sales views', (
+    tester,
+  ) async {
+    final now = DateTime.now().toUtc();
+    const company = Company(
+      id: 1,
+      name: 'Acme Labs',
+      websiteUrl: 'https://acme.com',
+    );
+    final workspace = WorkspaceState(
+      companies: const [company],
+      selectedCompany: company,
+      research: [
+        ResearchRun(
+          id: 1,
+          companyId: 1,
+          status: 'completed',
+          sourceUrl: 'https://acme.com',
+          findings: const {'title': 'Acme Report', 'summary': 'Strong traction.'},
+          createdAt: now.subtract(const Duration(days: 2)).toIso8601String(),
+        ),
+      ],
+      workflows: const [
+        Workflow(
+          id: 10,
+          companyId: 1,
+          name: 'Weekly launch brief',
+          description: 'Summarize launches',
+          trigger: 'weekly',
+          enabled: true,
+        ),
+      ],
+      workflowRuns: [
+        WorkflowRun(
+          id: 21,
+          workflowId: 10,
+          status: 'completed',
+          createdAt: now.subtract(const Duration(days: 1)).toIso8601String(),
+        ),
+      ],
+      plans: const [GtmPlanSummary(id: 1, status: 'active')],
+      competitors: const [CompetitorSummary(id: 1, name: 'Rival')],
+      signals: [
+        MarketSignalSummary(
+          id: 1,
+          observedAt: now.subtract(const Duration(days: 1)).toIso8601String(),
+        ),
+      ],
+      leads: [
+        AnalyticsLead(
+          id: 1,
+          name: 'Alex Morgan',
+          emailStatus: 'verified',
+          suppressed: false,
+          source: 'apollo',
+          createdAt: now.subtract(const Duration(days: 1)).toIso8601String(),
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(_signedInApp(workspace));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.text('Progress over time'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Analytics'), findsOneWidget);
+    expect(find.text('Founder view'), findsOneWidget);
+    expect(find.text('Sales view'), findsOneWidget);
+    expect(find.text('GTM readiness'), findsOneWidget);
+    // 1 plan*12 + 1 competitor*8 + 1 completed research*12 = 32%
+    expect(find.text('32%'), findsOneWidget);
+    expect(find.text('Competitor signals'), findsOneWidget);
+    expect(find.text('Progress over time'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('7d'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('7d'));
+    await tester.pumpAndSettle();
+    expect(find.text('LAST 7 DAYS'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Sales view'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sales view'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sales performance'), findsOneWidget);
+    expect(find.text('From prospect to sent'), findsOneWidget);
+    expect(find.text('Alex Morgan'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Founder view'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Founder view'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('What’s in place'),
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('What’s in place'), findsOneWidget);
+    expect(find.text('GTM strategy'), findsOneWidget);
+    expect(find.text('Competitive coverage'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Market evidence'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Market evidence'));
+    await tester.pumpAndSettle();
+    expect(find.text('Market research'), findsOneWidget);
   });
 }
