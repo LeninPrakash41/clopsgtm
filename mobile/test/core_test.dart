@@ -1,8 +1,10 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:mobile/core/config/app_config.dart';
 import 'package:mobile/core/network/api_client.dart';
 import 'package:mobile/core/network/api_exception.dart';
 import 'package:mobile/core/utils/formatters.dart';
@@ -21,6 +23,68 @@ import 'package:mobile/features/research/models/report_sections.dart';
 import 'package:mobile/state/workspace_provider.dart';
 
 void main() {
+  group('AppConfig', () {
+    test('uses local emulator or localhost defaults in non-release mode', () {
+      expect(
+        AppConfig.resolveApiBaseUrl(
+          configuredUrl: '',
+          isReleaseMode: false,
+          isWeb: false,
+          platform: TargetPlatform.android,
+        ),
+        'http://10.0.2.2:8001',
+      );
+      expect(
+        AppConfig.resolveApiBaseUrl(
+          configuredUrl: '',
+          isReleaseMode: false,
+          isWeb: false,
+          platform: TargetPlatform.iOS,
+        ),
+        'http://localhost:8001',
+      );
+      expect(
+        AppConfig.resolveApiBaseUrl(
+          configuredUrl: 'http://192.168.1.50:8001/',
+          isReleaseMode: false,
+          isWeb: false,
+          platform: TargetPlatform.android,
+        ),
+        'http://192.168.1.50:8001',
+      );
+    });
+
+    test('requires HTTPS API_BASE_URL in release mode', () {
+      expect(
+        () => AppConfig.resolveApiBaseUrl(
+          configuredUrl: '',
+          isReleaseMode: true,
+          isWeb: false,
+          platform: TargetPlatform.android,
+        ),
+        throwsStateError,
+      );
+      expect(
+        () => AppConfig.resolveApiBaseUrl(
+          configuredUrl: 'http://api.clopsai.com',
+          isReleaseMode: true,
+          isWeb: false,
+          platform: TargetPlatform.android,
+        ),
+        throwsStateError,
+      );
+      expect(
+        AppConfig.resolveApiBaseUrl(
+          configuredUrl: 'https://api.clopsai.com/',
+          isReleaseMode: true,
+          isWeb: false,
+          platform: TargetPlatform.android,
+        ),
+        'https://api.clopsai.com',
+      );
+    });
+  });
+
   group('Formatters', () {
     test('initials returns up to two uppercase characters', () {
       expect(Formatters.initials('Priya Nair'), 'PN');

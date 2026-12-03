@@ -439,7 +439,11 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      const MaterialApp(home: Scaffold(body: BrandMark())),
+      const MaterialApp(
+        home: Scaffold(
+          body: BrandMark(assetPath: 'assets/images/missing_logo.png'),
+        ),
+      ),
     );
     await tester.pumpAndSettle();
 
