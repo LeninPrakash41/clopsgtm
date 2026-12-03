@@ -368,7 +368,7 @@ void main() {
     expect(find.text(Formatters.fullDateUppercase()), findsOneWidget);
     expect(find.text(appBarGreeting), findsOneWidget);
     expect(find.text('PN'), findsOneWidget);
-    expect(find.byIcon(Icons.notifications_none_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.notifications_none_rounded), findsNothing);
     expect(find.byType(WorkspaceNavBar), findsOneWidget);
     expect(find.text('Overview'), findsOneWidget);
     expect(

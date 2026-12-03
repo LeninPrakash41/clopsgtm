@@ -161,35 +161,38 @@ class WorkspaceAppBar extends StatelessWidget implements PreferredSizeWidget {
                   ),
                 ),
                 actions: [
-                  Padding(
-                    padding: const EdgeInsets.only(right: AppSpacing.lg),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (trailing != null) ...[
-                          trailing!,
-                          const SizedBox(width: AppSpacing.sm),
+                  if (trailing != null || onNotificationTap != null)
+                    Padding(
+                      padding: const EdgeInsets.only(right: AppSpacing.lg),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (trailing != null) ...[
+                            trailing!,
+                            if (onNotificationTap != null)
+                              const SizedBox(width: AppSpacing.sm),
+                          ],
+                          if (onNotificationTap != null)
+                            IconButton(
+                              tooltip: 'Notifications',
+                              style: IconButton.styleFrom(
+                                backgroundColor: Colors.white.withValues(
+                                  alpha: 0.14,
+                                ),
+                                foregroundColor: Colors.white,
+                                side: BorderSide(
+                                  color: Colors.white.withValues(alpha: 0.18),
+                                ),
+                              ),
+                              onPressed: onNotificationTap,
+                              icon: const Icon(
+                                Icons.notifications_none_rounded,
+                                size: 20,
+                              ),
+                            ),
                         ],
-                        IconButton(
-                          tooltip: 'Notifications',
-                          style: IconButton.styleFrom(
-                            backgroundColor: Colors.white.withValues(
-                              alpha: 0.14,
-                            ),
-                            foregroundColor: Colors.white,
-                            side: BorderSide(
-                              color: Colors.white.withValues(alpha: 0.18),
-                            ),
-                          ),
-                          onPressed: onNotificationTap,
-                          icon: const Icon(
-                            Icons.notifications_none_rounded,
-                            size: 20,
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
                 ],
               ),
             ],

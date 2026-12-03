@@ -137,8 +137,8 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
         onProfileTap: tab == 3
             ? null
             : () => ref.read(navigationTabProvider.notifier).select(3),
-        onNotificationTap: () =>
-            showAppSnackBar(context, 'No new notifications yet.'),
+        // onNotificationTap: () =>
+        //     showAppSnackBar(context, 'No new notifications yet.'),
         // trailing: tab == 1
         //     ? IconButton.filledTonal(
         //         tooltip: 'Analyze website',
