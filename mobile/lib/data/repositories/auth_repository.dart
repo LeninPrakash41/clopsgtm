@@ -57,4 +57,11 @@ class AuthRepository {
       },
     );
   }
+
+  Future<void> deleteAccount({required String password}) async {
+    await _api.post(
+      '/api/auth/delete-account',
+      body: {'password': password},
+    );
+  }
 }

@@ -1,8 +1,21 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import '../data/models/api_key_info.dart';
 import 'core_providers.dart';
 import 'session_provider.dart';
+
+final appVersionProvider = FutureProvider<String>((ref) async {
+  try {
+    final info = await PackageInfo.fromPlatform();
+    if (info.version.isEmpty) return '';
+    return info.buildNumber.isNotEmpty
+        ? 'v${info.version} (${info.buildNumber})'
+        : 'v${info.version}';
+  } catch (_) {
+    return '';
+  }
+});
 
 class ApiKeysController extends AsyncNotifier<List<ApiKeyInfo>> {
   @override

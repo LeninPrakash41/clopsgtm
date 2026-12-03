@@ -25,6 +25,7 @@ import '../shared/widgets/user_avatar.dart';
 import '../shell/widgets/tab_intro_strip.dart';
 import 'change_password_screen.dart';
 import 'company_workspaces_screen.dart';
+import 'delete_account_screen.dart';
 import 'help_center_screen.dart';
 import 'widgets/openai_key_dialog.dart';
 import 'widgets/setting_row.dart';
@@ -100,6 +101,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
     final Company? company = workspace?.selectedCompany;
     final companyCount = companies.length;
     final keysAsync = ref.watch(apiKeysProvider);
+    final appVersion = ref.watch(appVersionProvider).value ?? '';
 
     final fullName = Formatters.displayName(account?.user.fullName);
     final email = account?.user.email ?? '';
@@ -459,6 +461,28 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                         AppPageRoute(builder: (_) => const HelpCenterScreen()),
                       ),
                     ),
+                    const Divider(
+                      height: 1,
+                      thickness: 1,
+                      color: AppColors.border,
+                      indent: 62,
+                      endIndent: 20,
+                    ),
+                    SettingRow(
+                      grouped: true,
+                      icon: Icons.person_remove_outlined,
+                      iconTint: AppColors.errorSurface,
+                      iconColor: AppColors.errorText,
+                      label: 'Delete account',
+                      subtitle: 'Permanently remove account and data',
+                      value: '',
+                      onTap: () => Navigator.push(
+                        context,
+                        AppPageRoute(
+                          builder: (_) => const DeleteAccountScreen(),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -485,9 +509,11 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
               ),
             ),
             const SizedBox(height: AppSpacing.md),
-            const Center(
+            Center(
               child: Text(
-                'Clops GTM Mobile',
+                appVersion.isEmpty
+                    ? 'Clops GTM Mobile'
+                    : 'Clops GTM Mobile · $appVersion',
                 style: AppTextStyles.small,
               ),
             ),

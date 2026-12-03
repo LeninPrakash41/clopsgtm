@@ -5,6 +5,31 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.6.0] — 2026-12-03 — Account Deletion, Encrypted Token Storage, Branded Launch Screen & Build Hardening — by @Karthick
+
+**Commit**: *Pending (uncommitted)*. Mobile (`mobile/`) and Backend (`backend/`).
+
+Added Play Store–required in-app and backend account deletion, moved session tokens to encrypted platform storage, added a branded native Android launch screen and runtime app version label, and upgraded Android Gradle Plugin / Kotlin versions.
+
+### 🗑️ Account Deletion & Session Reset (Backend & Mobile)
+- **Account Deletion API & Multi-Tenant Safeguards** (`backend/app/accounts.py`) — added `DeleteAccountBody` and `POST /api/auth/delete-account` (verifies password on the request's DB session, blocks superadmin self-deletion, deletes the `Organization` and cascades all workspace records when the user is the sole member, returns `409` if the last owner attempts deletion while other members remain, nulls `ExecutionApproval.created_by`/`approved_by`, and deletes only the user + membership in shared orgs); exempted `/api/auth/delete-account` in `auth_and_tenant_middleware` so `viewer` and organization-less accounts can delete their own accounts.
+- **In-App Delete Account Flow** (`mobile/lib/data/repositories/auth_repository.dart`, `mobile/lib/state/session_provider.dart`, `mobile/lib/features/settings/delete_account_screen.dart`, `mobile/lib/features/settings/settings_tab.dart`) — added `AuthRepository.deleteAccount`, `SessionController.deleteAccount`, a **Delete account** row under **Security & support**, and `DeleteAccountScreen` with warning summary, password confirmation, and `Permanently delete account?` dialog returning cleanly to `AuthScreen`.
+- **Automatic Session State Reset** (`mobile/lib/state/workspace_provider.dart`) — updated `NavigationTabController` and `SelectedCompanyIdController` to watch `sessionProvider.select((s) => s.value?.user.id)` so bottom navigation resets to **Overview** (`0`) and selected company resets to `null` on sign-out, account deletion, or account switch.
+
+### 🔐 Security, Native Launch Screen & Build Tooling (Mobile)
+- **Encrypted Token Storage** (`mobile/lib/core/storage/session_storage.dart`, `mobile/pubspec.yaml`, `mobile/pubspec.lock`) — added `flutter_secure_storage: ^11.2.0` to store `session_token` in platform-encrypted storage with automatic one-time migration from legacy `SharedPreferences` entries while keeping `onboarding_seen` in `SharedPreferences`.
+- **Runtime Version Label in Settings** (`mobile/lib/state/settings_provider.dart`, `mobile/lib/features/settings/settings_tab.dart`, `mobile/pubspec.yaml`, `mobile/pubspec.lock`) — added `package_info_plus: ^10.2.2` and `appVersionProvider` to display `Clops GTM Mobile · v<version> (<buildNumber>)` in Settings.
+- **Branded Native Android Launch Screen** (`mobile/android/app/src/main/res/drawable/launch_background.xml`, `mobile/android/app/src/main/res/drawable-v21/launch_background.xml`, `mobile/android/app/src/main/res/drawable-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/launch_logo.png`) — replaced the plain white launch background with a centered `launch_logo` on `#F5F7F8` matching `ClopsSplashScreen`.
+- **AGP & Kotlin Upgrade** (`mobile/android/settings.gradle.kts`) — bumped `com.android.application` (`9.1.1` → `9.3.1`) and `org.jetbrains.kotlin.android` (`2.4.0` → `2.4.20`) to clear Flutter Gradle deprecation warnings.
+
+### ✅ Verified
+- `flutter analyze` (in `mobile/`): **0 issues found**.
+- `flutter test` (in `mobile/`): **40 of 40 passed** (added `SessionStorage` encryption & legacy migration test, `SessionController.deleteAccount` reset test, `AuthRepository.deleteAccount` test, `DeleteAccountScreen` widget flow test, and Settings version label check in `mobile/test/core_test.dart` and `mobile/test/widget_test.dart`).
+- `.\gradlew.bat processDebugManifest processReleaseManifest processDebugResources processReleaseResources --quiet` (in `mobile/android/`): **exited 0** with no warnings.
+- **Live Backend & PostgreSQL Cascade Check** (`http://localhost:8001` + `postgres:16-alpine`): verified unauthenticated rejection (`401`), wrong password (`400`), sole-owner deletion cascading all workspace child tables (`200`, `0` orphaned rows in Postgres, old token/login `401`), and shared-org safeguards (`409` for sole owner with remaining viewer, `200` for viewer self-deletion, `200` once owner is sole remaining member).
+
+---
+
 ## [0.5.0] — 2026-11-30 — Web-Parity Overview Analytics, Categorized Research Reports & Structured GTM Copilot Chat — by @Karthick
 
 **Commit**: *Pending (uncommitted)*. Mobile (`mobile/`), Backend (`backend/`), Web (`app/`), and local environment config (`.env`).

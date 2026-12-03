@@ -91,6 +91,11 @@ class SessionController extends AsyncNotifier<Account?> {
     state = const AsyncData(null);
   }
 
+  Future<void> deleteAccount({required String password}) async {
+    await ref.read(authRepositoryProvider).deleteAccount(password: password);
+    await signOut();
+  }
+
   Future<void> _persistSession(Account account) async {
     final token = account.token;
     if (token != null && token.isNotEmpty) {

@@ -3,9 +3,11 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:mobile/app.dart';
 import 'package:mobile/core/network/api_client.dart';
 import 'package:mobile/core/theme/app_text_styles.dart';
@@ -152,6 +154,7 @@ class _FakeAuthRepository extends AuthRepository {
       );
 
   String? lastNewPassword;
+  String? lastDeletedPassword;
 
   @override
   Future<void> changePassword({
@@ -159,6 +162,11 @@ class _FakeAuthRepository extends AuthRepository {
     required String newPassword,
   }) async {
     lastNewPassword = newPassword;
+  }
+
+  @override
+  Future<void> deleteAccount({required String password}) async {
+    lastDeletedPassword = password;
   }
 }
 
@@ -275,6 +283,17 @@ Widget _signedInApp(WorkspaceState workspace) {
 }
 
 void main() {
+  setUp(() {
+    FlutterSecureStorage.setMockInitialValues({});
+    PackageInfo.setMockInitialValues(
+      appName: 'Clops GTM',
+      packageName: 'com.clopsgtm.app',
+      version: '1.0.0',
+      buildNumber: '1',
+      buildSignature: '',
+    );
+  });
+
   testWidgets('shows Clops GTM sign in when onboarding already seen', (
     tester,
   ) async {
@@ -433,6 +452,12 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Sign out'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Clops GTM Mobile · v1.0.0 (1)'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Clops GTM Mobile · v1.0.0 (1)'), findsOneWidget);
   });
 
   testWidgets('BrandMark falls back to default container when logo missing', (
@@ -965,6 +990,74 @@ void main() {
     await tester.tap(find.text('Sign out').last);
     await tester.pumpAndSettle();
 
+    expect(find.text('Welcome back.'), findsOneWidget);
+  });
+
+  testWidgets('Settings Delete account confirms password and signs out', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'onboarding_seen': true});
+    final authRepo = _FakeAuthRepository();
+    const account = Account(
+      token: 'test-token',
+      user: UserProfile(
+        id: 1,
+        email: 'founder@acme.com',
+        fullName: 'Priya Nair',
+      ),
+      organization: OrganizationInfo(id: 1, name: 'Acme Labs'),
+      role: 'owner',
+      subscription: SubscriptionInfo(planCode: 'free', status: 'active'),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          splashDurationProvider.overrideWithValue(Duration.zero),
+          sessionProvider.overrideWith(() => _FakeSessionController(account)),
+          authRepositoryProvider.overrideWithValue(authRepo),
+          workspaceRepositoryProvider.overrideWithValue(
+            _FakeWorkspaceRepository(const [
+              Company(
+                id: 1,
+                name: 'Acme Labs',
+                websiteUrl: 'https://acme.com',
+              ),
+            ]),
+          ),
+          apiKeysProvider.overrideWith(() => _FakeApiKeysController(const [])),
+        ],
+        child: const ClopsGtmApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.tune_rounded));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -450));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -450));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Delete account'));
+    await tester.tap(find.text('Delete account'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('This action cannot be undone'), findsOneWidget);
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Confirm your password'),
+      'my-secret-pass',
+    );
+    await tester.ensureVisible(
+      find.widgetWithText(FilledButton, 'Delete account'),
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete account'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Permanently delete account?'), findsOneWidget);
+    await tester.tap(find.text('Delete permanently'));
+    await tester.pumpAndSettle();
+
+    expect(authRepo.lastDeletedPassword, 'my-secret-pass');
     expect(find.text('Welcome back.'), findsOneWidget);
   });
 

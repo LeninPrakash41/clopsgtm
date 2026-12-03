@@ -1,12 +1,15 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:mobile/core/config/app_config.dart';
 import 'package:mobile/core/network/api_client.dart';
 import 'package:mobile/core/network/api_exception.dart';
+import 'package:mobile/core/storage/session_storage.dart';
 import 'package:mobile/core/utils/formatters.dart';
 import 'package:mobile/data/models/account.dart';
 import 'package:mobile/data/models/analytics_records.dart';
@@ -20,7 +23,10 @@ import 'package:mobile/data/repositories/workspace_repository.dart';
 import 'package:mobile/features/chat/models/chat_response_sections.dart';
 import 'package:mobile/features/overview/models/workspace_analytics.dart';
 import 'package:mobile/features/research/models/report_sections.dart';
+import 'package:mobile/state/core_providers.dart';
+import 'package:mobile/state/session_provider.dart';
 import 'package:mobile/state/workspace_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   group('AppConfig', () {
@@ -347,6 +353,10 @@ void main() {
               request.url.path == '/api/auth/change-password') {
             return http.Response(jsonEncode({'status': 'updated'}), 200);
           }
+          if (request.method == 'POST' &&
+              request.url.path == '/api/auth/delete-account') {
+            return http.Response(jsonEncode({'status': 'deleted'}), 200);
+          }
           if (request.method == 'POST' && request.url.path == '/api/companies') {
             return http.Response(
               jsonEncode({
@@ -402,11 +412,14 @@ void main() {
       expect(updated.name, 'Delta Labs');
 
       await wsRepo.deleteCompany(9);
+      await authRepo.deleteAccount(password: 'new-password-123');
+      expect(lastBody, {'password': 'new-password-123'});
       expect(calls, [
         'POST /api/auth/change-password',
         'POST /api/companies',
         'PATCH /api/companies/9',
         'DELETE /api/companies/9',
+        'POST /api/auth/delete-account',
       ]);
     });
   });
@@ -645,6 +658,91 @@ Here is a quick positioning brief for **Acme Labs**.
       expect(msg.actionDetails[1].badgeLabel, 'Research needs attention');
       expect(msg.actionDetails[1].detailText, 'Website timed out.');
       expect(msg.actionDetails[1].isWarning, isTrue);
+    });
+  });
+
+  group('SessionStorage', () {
+    test('stores token in secure storage and migrates legacy SharedPreferences token', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      FlutterSecureStorage.setMockInitialValues({});
+      SharedPreferences.setMockInitialValues({'session_token': 'legacy-tok'});
+
+      const storage = SessionStorage();
+      expect(await storage.readToken(), 'legacy-tok');
+
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('session_token'), isNull);
+
+      await storage.saveToken('fresh-tok');
+      expect(await storage.readToken(), 'fresh-tok');
+
+      await storage.clearToken();
+      expect(await storage.readToken(), isNull);
+    });
+  });
+
+  group('SessionController deleteAccount', () {
+    test('clears stored token and resets navigation and company selection', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      FlutterSecureStorage.setMockInitialValues({'session_token': 'tok-abc'});
+      SharedPreferences.setMockInitialValues({
+        'onboarding_seen': true,
+      });
+
+      final calls = <String>[];
+      final container = ProviderContainer(
+        overrides: [
+          httpClientProvider.overrideWithValue(
+            MockClient((request) async {
+              calls.add('${request.method} ${request.url.path}');
+              if (request.method == 'GET' && request.url.path == '/api/auth/me') {
+                return http.Response(
+                  jsonEncode({
+                    'token': 'tok-abc',
+                    'user': {
+                      'id': 7,
+                      'email': 'founder@acme.com',
+                      'full_name': 'Priya Nair',
+                      'superadmin': false,
+                    },
+                    'organization': {'id': 2, 'name': 'Acme Labs'},
+                    'role': 'owner',
+                    'subscription': {'plan_code': 'free', 'status': 'active'},
+                  }),
+                  200,
+                );
+              }
+              if (request.method == 'POST' &&
+                  request.url.path == '/api/auth/delete-account') {
+                expect(request.headers['Authorization'], 'Bearer tok-abc');
+                expect(jsonDecode(request.body), {'password': 'my-password-1'});
+                return http.Response(jsonEncode({'status': 'deleted'}), 200);
+              }
+              return http.Response('Not found', 404);
+            }),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final restored = await container.read(sessionProvider.future);
+      expect(restored?.user.id, 7);
+
+      container.read(navigationTabProvider.notifier).select(3);
+      container.read(selectedCompanyIdProvider.notifier).select(42);
+      expect(container.read(navigationTabProvider), 3);
+      expect(container.read(selectedCompanyIdProvider), 42);
+
+      await container
+          .read(sessionProvider.notifier)
+          .deleteAccount(password: 'my-password-1');
+
+      expect(calls, ['GET /api/auth/me', 'POST /api/auth/delete-account']);
+      expect(container.read(sessionProvider).value, isNull);
+      expect(container.read(authTokenProvider), isNull);
+      expect(await container.read(sessionStorageProvider).readToken(), isNull);
+      expect(container.read(navigationTabProvider), 0);
+      expect(container.read(selectedCompanyIdProvider), isNull);
     });
   });
 }

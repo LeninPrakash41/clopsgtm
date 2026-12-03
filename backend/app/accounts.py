@@ -32,6 +32,9 @@ class PasswordChangeBody(BaseModel):
     current_password: str
     new_password: str = Field(min_length=10, max_length=128)
 
+class DeleteAccountBody(BaseModel):
+    password: str = Field(min_length=1, max_length=128)
+
 class InviteBody(BaseModel):
     email: EmailStr
     role: str = "member"
@@ -147,6 +150,51 @@ def change_password(request: Request, body: PasswordChangeBody, db: Session = De
     if not user or not verify_password(body.current_password, user.password_hash): raise HTTPException(400, "Current password is incorrect.")
     user.password_hash = hash_password(body.new_password); db.commit()
     return {"status": "updated"}
+
+@router.post("/auth/delete-account")
+def delete_account(request: Request, body: DeleteAccountBody, db: Session = Depends(get_db)):
+    state_user = getattr(request.state, "user", None)
+    user = db.get(models.User, state_user.id) if state_user else None
+    if not user or not verify_password(body.password, user.password_hash):
+        raise HTTPException(400, "Password is incorrect.")
+    if user.superadmin:
+        raise HTTPException(400, "Superadmin accounts cannot be deleted here.")
+
+    memberships = db.query(models.Membership).filter_by(user_id=user.id).all()
+    solo_org_ids: list[int] = []
+    shared_memberships: list[models.Membership] = []
+    for membership in memberships:
+        other_members = (
+            db.query(models.Membership)
+            .filter(
+                models.Membership.organization_id == membership.organization_id,
+                models.Membership.user_id != user.id,
+            )
+            .all()
+        )
+        if not other_members:
+            solo_org_ids.append(membership.organization_id)
+        elif membership.role == "owner" and not any(m.role == "owner" for m in other_members):
+            raise HTTPException(
+                409,
+                "Transfer organization ownership to another member before deleting your account.",
+            )
+        else:
+            shared_memberships.append(membership)
+
+    db.query(models.ExecutionApproval).filter_by(created_by=user.id).update({"created_by": None})
+    db.query(models.ExecutionApproval).filter_by(approved_by=user.id).update({"approved_by": None})
+    for membership in shared_memberships:
+        db.delete(membership)
+    for org_id in solo_org_ids:
+        org = db.get(models.Organization, org_id)
+        if org:
+            db.delete(org)
+    db.flush()
+    db.expire(user)
+    db.delete(user)
+    db.commit()
+    return {"status": "deleted"}
 
 @router.get("/plans/catalog")
 def plan_catalog(db: Session = Depends(get_db)):
@@ -347,12 +395,12 @@ async def auth_and_tenant_middleware(request: Request, call_next):
         request.state.user=user
         request.state.organization_id=membership.organization_id if membership else None
         request.state.membership_role=membership.role if membership else "superadmin"
-        if request.state.membership_role == "viewer" and request.method not in ("GET", "HEAD", "OPTIONS"):
+        if request.state.membership_role == "viewer" and request.method not in ("GET", "HEAD", "OPTIONS") and path != "/api/auth/delete-account":
             from starlette.responses import JSONResponse
             return JSONResponse({"detail":"Viewer access is read-only."},status_code=403)
         if path.startswith("/api/admin/"):
             require_superadmin(request)
-        elif path.startswith("/api/auth/me") or path.startswith("/api/plans/catalog"):
+        elif path.startswith("/api/auth/me") or path.startswith("/api/auth/delete-account") or path.startswith("/api/plans/catalog"):
             pass
         elif request.state.organization_id is None:
             from starlette.responses import JSONResponse

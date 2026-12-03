@@ -52,7 +52,10 @@ class WorkspaceState {
 
 class NavigationTabController extends Notifier<int> {
   @override
-  int build() => 0;
+  int build() {
+    ref.watch(sessionProvider.select((s) => s.value?.user.id));
+    return 0;
+  }
 
   void select(int index) => state = index;
 }
@@ -63,7 +66,10 @@ final navigationTabProvider = NotifierProvider<NavigationTabController, int>(
 
 class SelectedCompanyIdController extends Notifier<int?> {
   @override
-  int? build() => null;
+  int? build() {
+    ref.watch(sessionProvider.select((s) => s.value?.user.id));
+    return null;
+  }
 
   void select(int? id) => state = id;
 }
